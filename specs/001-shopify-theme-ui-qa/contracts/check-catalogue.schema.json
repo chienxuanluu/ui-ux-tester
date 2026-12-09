@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ui-ux-tester.local/schemas/check-catalogue.schema.json",
+  "title": "UI/UX Check Catalogue",
+  "description": "Versioned source of objective standards. Stored at standards/catalogue.yaml and validated against this schema.",
+  "type": "object",
+  "required": ["version", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "minLength": 1 },
+    "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Rule" } }
+  },
+  "$defs": {
+    "Rule": {
+      "type": "object",
+      "required": [
+        "id", "group", "phase", "title", "standard", "standard_url",
+        "severity", "method", "evidence_type", "applicability"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+\\.[a-z0-9.-]+$" },
+        "group": {
+          "type": "string",
+          "enum": ["typography", "spacing", "dom-w3c", "a11y", "actions", "perfect-pixel"]
+        },
+        "phase": { "type": "integer", "enum": [1, 2] },
+        "title": { "type": "string", "minLength": 1 },
+        "standard": { "type": "string", "minLength": 1 },
+        "standard_url": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "enum": ["blocker", "major", "minor"] },
+        "method": {
+          "type": "string",
+          "enum": [
+            "computed-style", "bounding-box", "html-validate", "axe",
+            "interaction", "screenshot-diff", "manual"
+          ]
+        },
+        "evidence_type": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "enum": ["screenshot", "dom", "computed", "axe", "manual"] }
+        },
+        "applicability": {
+          "type": "object",
+          "properties": {
+            "selector": { "type": "string" },
+            "scope": { "type": "string" },
+            "viewport": { "type": "array", "items": { "type": "string" } },
+            "state": { "type": "object" }
+          },
+          "additionalProperties": false
+        },
+        "advisory": { "type": "boolean", "default": false },
+        "expected": {},
+        "tolerance": { "type": "object" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

@@ -17,6 +17,11 @@
 - Q: Tool có dùng Google Sheets connector để đọc/ghi QA sheet không? → A: Không dùng Google Sheets; report local + link chia sẻ.
 - Q: Tool có dùng Shopify Dev MCP để tra cứu API/Liquid schema và yêu cầu theme không? → A: Optional; dùng khi khả dụng, thiếu thì dùng checklist + kiến thức hiện có.
 - Q: Khi MCP thiếu, tool có được dùng built-in browser để lấy context read-only không? → A: Có, read-only; nếu built-in browser không khả dụng thì được dùng Claude in Chrome (`mcp__claude-in-chrome__*`) làm fallback read-only, và Playwright channel Chrome được phép cho automated checks/fallback.
+- Q: Khi không có Figma design, check typography/spacing nên dựa vào ngưỡng nào? → A: Chuẩn tối thiểu khách quan (WCAG/Shopify) làm fail; heuristic typography/spacing không có chuẩn tham chiếu thì gắn `advisory`, không tính là bug chặn release.
+- Q: Severity của finding nên được gán theo tiêu chí nào? → A: Catalogue default + impact override có lý do; severity mặc định từ catalogue, override theo impact phải ghi lý do trong history.
+- Q: Report nên được chia sẻ cho dev bằng cơ chế nào mặc định? → A: Local HTML + hướng dẫn tunnel; tool không tự spawn tunnel hay gọi dịch vụ ngoài.
+- Q: Khi retest mà selector của finding đã thay đổi, tool nên khớp finding cũ thế nào? → A: Similarity fallback theo componentKey/property/viewport + đánh dấu `location_changed`; cần tester confirm trước khi chốt QA.
+- Q: Concurrency mặc định (3 trang, 2 nhóm check/trang, 6 browser contexts) có phù hợp máy team không? → A: Giữ default 3/2/6 và cho cấu hình per session.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -94,6 +99,7 @@ Tester chọn nhiều trang (home, collection, PDP, page...) và công cụ ch�
 - Dev đánh dấu fixed nhưng lỗi vẫn còn; retest phải reject kèm evidence.
 - Report được tạo khi chưa có link chia sẻ (tunnel chưa sẵn sàng).
 - Built-in browser không khả dụng: chuyển sang Claude in Chrome hoặc Playwright channel Chrome (read-only); nếu cả hai không dùng được thì dừng và báo tester.
+- Selector thay đổi khi retest: similarity fallback + `location_changed`, cần tester confirm trước khi chốt QA.
 
 ## Requirements *(mandatory)*
 
@@ -104,20 +110,20 @@ Tester chọn nhiều trang (home, collection, PDP, page...) và công cụ ch�
 - **FR-003**: Công cụ MUST cho tester chọn phạm vi trang trước khi test (home, collection, PDP, page tùy chỉnh...).
 - **FR-004**: Với preset env, công cụ MUST đọc cấu hình theme preview, chạy theme dev và lấy link localhost không password để test.
 - **FR-005**: Công cụ MUST ưu tiên lấy design context qua Figma MCP khi khả dụng (optional); khi MCP chưa cấu hình hoặc lỗi, MUST dùng fallback export screenshot/số đo thủ công và đánh dấu `NEEDS_REVIEW`, không chặn các check khác.
-- **FR-006**: Công cụ MUST kiểm tra typography (font, size, weight, line-height, letter-spacing, màu) theo design và catalogue chuẩn.
-- **FR-007**: Công cụ MUST kiểm tra spacing (padding, margin, gap, alignment) theo design và catalogue chuẩn.
+- **FR-006**: Công cụ MUST kiểm tra typography (font, size, weight, line-height, letter-spacing, màu) theo design khi có; khi không có design, MUST fail theo chuẩn tối thiểu khách quan (WCAG/Shopify) và gắn `advisory` cho heuristic không có chuẩn tham chiếu.
+- **FR-007**: Công cụ MUST kiểm tra spacing (padding, margin, gap, alignment) theo design khi có; khi không có design, MUST fail theo chuẩn tối thiểu khách quan và gắn `advisory` cho heuristic không có chuẩn tham chiếu.
 - **FR-008**: Công cụ MUST kiểm tra DOM/W3C (href rỗng, heading hierarchy, semantic, alt text, label...) và a11y/Shopify Theme Store (contrast, focus, keyboard, ARIA...).
 - **FR-009**: Công cụ MUST kiểm tra các action có nghĩa (quickview, change variant...) hoạt động đúng trên preview.
 - **FR-010**: Với perfect pixel, v1 MUST dùng số đo + so sánh side-by-side với tolerance; pixel-diff tuyệt đối chỉ dùng khi phương pháp được document.
-- **FR-011**: Mỗi finding MUST có ID ổn định, severity, vị trí (page/section/viewport/state), bước tái hiện, evidence, expected vs actual và standard reference.
+- **FR-011**: Mỗi finding MUST có ID ổn định, severity, vị trí (page/section/viewport/state), bước tái hiện, evidence, expected vs actual và standard reference. Severity mặc định lấy từ catalogue; override theo impact MUST ghi lý do trong history.
 - **FR-012**: Công cụ MUST đánh dấu `UNKNOWN`/`NEEDS_REVIEW` thay vì tạo finding khi thiếu evidence.
-- **FR-013**: Công cụ MUST tạo report sống từ nguồn dữ liệu máy đọc được, có trạng thái bug, lịch sử thay đổi và link chia sẻ cho dev.
-- **FR-014**: Công cụ MUST hỗ trợ vòng `open → fixed → in_retest → qa_done | qa_rejected`; dev báo `fixed` qua kênh trao đổi, chỉ agent/test runner được chốt QA sau retest có evidence.
-- **FR-015**: Công cụ MUST chạy song song theo trang và theo nhóm check độc lập (subagent riêng) với giới hạn concurrency cấu hình được; MUST tổng hợp kết quả, không trùng lặp và không làm mất finding.
+- **FR-013**: Công cụ MUST tạo report sống từ nguồn dữ liệu máy đọc được, có trạng thái bug, lịch sử thay đổi và link chia sẻ cho dev. Lệnh share MUST in path HTML và hướng dẫn tunnel; MUST NOT tự spawn tunnel hay gọi dịch vụ ngoài.
+- **FR-014**: Công cụ MUST hỗ trợ vòng `open → fixed → in_retest → qa_done | qa_rejected`; dev báo `fixed` qua kênh trao đổi, chỉ agent/test runner được chốt QA sau retest có evidence. Khi selector thay đổi, MUST dùng similarity fallback theo componentKey/property/viewport và đánh dấu `location_changed`; MUST NOT tự chốt QA khi chưa có tester confirm.
+- **FR-015**: Công cụ MUST chạy song song theo trang và theo nhóm check độc lập (subagent riêng) với giới hạn concurrency cấu hình được (mặc định 3 trang, 2 nhóm/trang, 6 browser contexts); MUST tổng hợp kết quả, không trùng lặp và không làm mất finding.
 - **FR-016**: Ngôn ngữ output của report MUST cấu hình được (tối thiểu vi/en).
 - **FR-017**: Công cụ MUST dùng mô hình lai: Claude built-in browser (`mcp__Claude_Browser__*`) cho khám phá, visual review và thao tác tương tác; Playwright (headless Chromium hoặc channel Chrome) cho kiểm tra tự động lặp lại (DOM/computed style, screenshot, axe) và chạy song song. Khi built-in browser không khả dụng, MAY dùng Claude in Chrome (`mcp__claude-in-chrome__*`) làm fallback read-only; Playwright channel Chrome cũng được phép cho automated checks/fallback.
-- **FR-018**: Trạng thái bug sống MUST lưu trong thư mục `output_uiux/` dưới dạng file JSON/Markdown máy đọc được; thư mục này là output sinh ra, MUST NOT commit lên git (nằm trong `.gitignore`). Report chia sẻ cho dev qua link tunnel/HTML sinh từ nguồn này.
-- **FR-019**: Phạm vi v1 (Phase 1) MUST gồm typography, spacing, DOM/W3C và a11y/Shopify Theme Store; action và perfect pixel (số đo + tolerance) thuộc Phase 2 sau khi core ổn định.
+- **FR-018**: Trạng thái bug sống MUST lưu trong thư mục `output_uiux/` dưới dạng file JSON/Markdown máy đọc được; thư mục này là output sinh ra, MUST NOT commit lên git (nằm trong `.gitignore`). Report chia sẻ cho dev bằng HTML local + hướng dẫn tunnel; tool không tự gọi dịch vụ ngoài.
+- **FR-019**: Phạm vi v1 (Phase 1) MUST gồm typography, spacing, DOM/W3C và a11y/Shopify Theme Store; action, perfect pixel (số đo + tolerance), performance (Lighthouse) và browser matrix thuộc Phase 2 sau khi core ổn định.
 - **FR-020**: Report MUST ghi rõ nhóm check nào thuộc Phase 1/Phase 2 và nhóm nào chưa chạy, để tester biết phạm vi đã kiểm tra.
 - **FR-021**: Công cụ SHOULD dùng Shopify Dev MCP khi khả dụng để tra cứu API/Liquid schema và theme requirements; thiếu MCP MUST không chặn các check khác.
 - **FR-022**: Mọi fallback browser (Claude in Chrome, Playwright channel Chrome) MUST giữ chế độ read-only; thao tác ghi ra hệ thống ngoài chỉ được thực hiện sau khi hiển thị nội dung và nhận approval.
@@ -156,4 +162,10 @@ Tester chọn nhiều trang (home, collection, PDP, page...) và công cụ ch�
 - Stack và kiến trúc kỹ thuật sẽ được quyết định ở bước plan/design, không ràng buộc trong spec.
 - Browser: mô hình lai — built-in browser cho khám phá/visual review/tương tác; Playwright (headless Chromium hoặc channel Chrome) cho kiểm tra tự động và chạy song song.
 - Trạng thái bug lưu trong `output_uiux/` (JSON/Markdown), không commit lên git; report chia sẻ qua link tunnel/HTML sinh từ nguồn này.
-- Phase 1 gồm typography, spacing, DOM/W3C, a11y; action và perfect pixel thuộc Phase 2.
+- Phase 1 gồm typography, spacing, DOM/W3C, a11y; action, perfect pixel, performance (Lighthouse) và browser matrix thuộc Phase 2.
+- Performance (Lighthouse perf/a11y) và browser matrix theo Shopify Theme Store thuộc Phase 2; v1 không gate các mục này.
+- Khi không có Figma: typography/spacing dùng chuẩn tối thiểu khách quan + `advisory` cho heuristic; không tự đặt team scale riêng.
+- Severity mặc định từ catalogue; override theo impact phải có lý do trong history.
+- Share report: local HTML + hướng dẫn tunnel; không tích hợp Golive/ngrok/localtunnel trong v1.
+- Retest matching: similarity fallback + `location_changed` review; không tự đóng khi vị trí đổi.
+- Concurrency mặc định 3 trang / 2 nhóm / 6 contexts; cấu hình per session.

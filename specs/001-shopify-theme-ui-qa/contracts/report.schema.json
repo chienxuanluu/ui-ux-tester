@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ui-ux-tester.local/schemas/report.schema.json",
+  "title": "UI/UX Test Session State",
+  "description": "Source of truth for a QA session. Stored under output_uiux/sessions/<id>/state.json. Never committed.",
+  "type": "object",
+  "required": ["schemaVersion", "session", "findings", "report"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "1" },
+    "session": { "$ref": "#/$defs/Session" },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/Finding" } },
+    "retestRounds": { "type": "array", "items": { "$ref": "#/$defs/RetestRound" } },
+    "report": { "$ref": "#/$defs/Report" }
+  },
+  "$defs": {
+    "IsoDateTime": { "type": "string", "format": "date-time" },
+    "Severity": { "type": "string", "enum": ["blocker", "major", "minor"] },
+    "Language": { "type": "string", "enum": ["vi", "en"] },
+    "Viewport": {
+      "type": "object",
+      "required": ["width", "height", "name"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 320 },
+        "height": { "type": "integer", "minimum": 320 },
+        "dpr": { "type": "number", "minimum": 1 },
+        "name": { "type": "string", "enum": ["desktop", "mobile", "custom"] }
+      },
+      "additionalProperties": false
+    },
+    "Evidence": {
+      "type": "object",
+      "required": ["type", "capturedAt"],
+      "properties": {
+        "type": { "type": "string", "enum": ["screenshot", "dom", "computed", "axe", "manual"] },
+        "path": { "type": "string" },
+        "content": {},
+        "capturedAt": { "$ref": "#/$defs/IsoDateTime" },
+        "viewport": { "$ref": "#/$defs/Viewport" },
+        "state": { "type": "object" },
+        "source": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "HistoryEntry": {
+      "type": "object",
+      "required": ["at", "actor", "from", "to"],
+      "properties": {
+        "at": { "$ref": "#/$defs/IsoDateTime" },
+        "actor": { "type": "string", "enum": ["agent", "runner", "tester"] },
+        "from": { "type": "string", "enum": ["open", "fixed", "in_retest", "qa_done", "qa_rejected"] },
+        "to": { "type": "string", "enum": ["open", "fixed", "in_retest", "qa_done", "qa_rejected"] },
+        "reason": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/Evidence" } },
+        "retestRoundId": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "to": { "const": "qa_rejected" } }, "required": ["to"] },
+          "then": { "required": ["reason"] }
+        }
+      ]
+    },
+    "Session": {
+      "type": "object",
+      "required": ["id", "createdAt", "updatedAt", "language", "designSource", "previewSource", "pages", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "createdAt": { "$ref": "#/$defs/IsoDateTime" },
+        "updatedAt": { "$ref": "#/$defs/IsoDateTime" },
+        "language": { "$ref": "#/$defs/Language" },
+        "designSource": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["figma", "screenshot", "manual", "none"] },
+            "ref": { "type": "string" },
+            "fallbackUsed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "previewSource": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["url", "environment"] },
+            "url": { "type": "string" },
+            "environment": { "type": "string" },
+            "localUrl": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "environment": { "type": "object" },
+        "pages": { "type": "array", "items": { "$ref": "#/$defs/Page" } },
+        "concurrency": {
+          "type": "object",
+          "properties": {
+            "maxPages": { "type": "integer", "minimum": 1, "maximum": 8 },
+            "maxGroupsPerPage": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "maxContexts": { "type": "integer", "minimum": 1, "maximum": 12 }
+          },
+          "additionalProperties": false
+        },
+        "status": { "type": "string", "enum": ["created", "running", "completed", "failed"] },
+        "tools": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "Page": {
+      "type": "object",
+      "required": ["id", "url", "viewport", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "url": { "type": "string" },
+        "viewport": { "$ref": "#/$defs/Viewport" },
+        "state": { "type": "object" },
+        "status": { "type": "string", "enum": ["pending", "running", "completed", "failed"] },
+        "startedAt": { "$ref": "#/$defs/IsoDateTime" },
+        "completedAt": { "$ref": "#/$defs/IsoDateTime" },
+        "checkResults": { "type": "array", "items": { "$ref": "#/$defs/CheckResult" } }
+      },
+      "additionalProperties": false
+    },
+    "CheckResult": {
+      "type": "object",
+      "required": ["id", "checkId", "pageId", "status", "standardRef"],
+      "properties": {
+        "id": { "type": "string" },
+        "checkId": { "type": "string" },
+        "pageId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pass", "fail", "unknown", "not_run"] },
+        "expected": {},
+        "actual": {},
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/Evidence" } },
+        "standardRef": { "type": "string" },
+        "severity": { "$ref": "#/$defs/Severity" },
+        "findingId": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Finding": {
+      "type": "object",
+      "required": [
+        "id", "sessionId", "pageId", "checkId", "category", "title", "location",
+        "expected", "actual", "evidence", "standardRef", "severity", "status",
+        "history", "createdAt", "updatedAt"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^F-[a-z0-9-]+-[a-z0-9.-]+-[a-f0-9]{8}$" },
+        "sessionId": { "type": "string" },
+        "pageId": { "type": "string" },
+        "checkId": { "type": "string" },
+        "category": { "type": "string", "enum": ["typography", "spacing", "dom-w3c", "a11y", "actions", "perfect-pixel", "advisory"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "location": {
+          "type": "object",
+          "required": ["viewport"],
+          "properties": {
+            "selector": { "type": "string" },
+            "componentKey": { "type": "string" },
+            "viewport": { "$ref": "#/$defs/Viewport" },
+            "state": { "type": "object" },
+            "url": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "reproductionSteps": { "type": "array", "items": { "type": "string" } },
+        "expected": {},
+        "actual": {},
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Evidence" } },
+        "standardRef": { "type": "string", "minLength": 1 },
+        "severity": { "$ref": "#/$defs/Severity" },
+        "status": { "type": "string", "enum": ["open", "fixed", "in_retest", "qa_done", "qa_rejected"] },
+        "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/HistoryEntry" } },
+        "createdAt": { "$ref": "#/$defs/IsoDateTime" },
+        "updatedAt": { "$ref": "#/$defs/IsoDateTime" }
+      },
+      "additionalProperties": false
+    },
+    "RetestRound": {
+      "type": "object",
+      "required": ["id", "sessionId", "findingIds", "startedAt", "results"],
+      "properties": {
+        "id": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "findingIds": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "startedAt": { "$ref": "#/$defs/IsoDateTime" },
+        "completedAt": { "$ref": "#/$defs/IsoDateTime" },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["findingId", "verdict", "evidence"],
+            "properties": {
+              "findingId": { "type": "string" },
+              "verdict": { "type": "string", "enum": ["qa_done", "qa_rejected"] },
+              "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Evidence" } },
+              "reason": { "type": "string" }
+            },
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": { "properties": { "verdict": { "const": "qa_rejected" } }, "required": ["verdict"] },
+                "then": { "required": ["reason"] }
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Report": {
+      "type": "object",
+      "required": ["sessionId", "language", "generatedAt", "phaseCoverage", "formats"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "language": { "$ref": "#/$defs/Language" },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "bySeverity": { "type": "object" },
+            "byStatus": { "type": "object" },
+            "pages": { "type": "object" }
+          },
+          "additionalProperties": false
+        },
+        "phaseCoverage": {
+          "type": "object",
+          "required": ["phase1", "phase2Status"],
+          "properties": {
+            "phase1": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["typography", "spacing", "dom-w3c", "a11y"] }
+            },
+            "phase2Status": { "type": "string", "enum": ["not_run", "partial", "ran"] }
+          },
+          "additionalProperties": false
+        },
+        "generatedAt": { "$ref": "#/$defs/IsoDateTime" },
+        "formats": {
+          "type": "object",
+          "properties": {
+            "json": { "type": "string" },
+            "html": { "type": "string" },
+            "markdown": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "share": {
+          "type": "object",
+          "properties": {
+            "path": { "type": "string" },
+            "instructions": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
