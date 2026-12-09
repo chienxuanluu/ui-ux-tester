@@ -27,6 +27,20 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
 7. **Retest**: when dev reports fixes, `uiux-test retest --session <id> [--findings ids]`.
    If `location_changed`, require tester confirmation (`--confirm`) before QA verdict.
 
+## Figma design parity
+
+When the user provides a Figma link/frame:
+1. Pass it as `--figma-ref <url>` so the session records the design source.
+2. If Figma MCP is available, extract design values for the selected frame/viewport and write
+   `output_uiux/sessions/<id>/design-context.json`:
+   ```json
+   { "source": "figma", "values": { "typography.body-size": "16px", "spacing.container-padding": "16px" }, "fallbackUsed": false, "ref": "<figma-url>" }
+   ```
+   Then run the CLI with `--design-context <path>`.
+3. If Figma MCP is unavailable, use fallback (export screenshot / manual measurements), set
+   `"fallbackUsed": true, "needsReview": true`, and still pass `--design-context`. Never fabricate values.
+4. Without design values, typography/spacing fall back to minimum standards + `advisory` (no design parity).
+
 ## Hard rules
 
 - Do not edit product/theme code while testing; only report.

@@ -17,6 +17,7 @@ const configSchema = z.object({
   viewports: z.array(z.enum(['desktop', 'mobile', 'custom'])).default(['desktop']),
   language: z.enum(['vi', 'en']).default('en'),
   figmaRef: z.string().optional(),
+  designContext: z.string().optional(),
   maxPages: z.number().int().min(1).max(8).default(3),
   maxGroupsPerPage: z.number().int().min(1).max(4).default(2),
   maxContexts: z.number().int().min(1).max(12).default(6),

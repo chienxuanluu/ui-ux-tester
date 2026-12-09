@@ -35,6 +35,11 @@ node dist/cli/index.js run --preview-url http://127.0.0.1:9292 --pages home,coll
 # Or use a Shopify theme environment (shopify.theme.toml)
 node dist/cli/index.js run --environment qa --pages home,collection,pdp
 
+# Figma design parity: record link + provide design context JSON (from Figma MCP or manual fallback)
+node dist/cli/index.js run --preview-url http://127.0.0.1:9292 --pages home \
+  --figma-ref "https://www.figma.com/design/<file>/<frame>" \
+  --design-context output_uiux/sessions/<id>/design-context.json
+
 # Report / share / retest
 node dist/cli/index.js report --session <id> --format html
 node dist/cli/index.js share --session <id>

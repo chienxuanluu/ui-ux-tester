@@ -20,6 +20,7 @@ program
   .option('--viewports <viewports>', 'comma-separated viewport names', 'desktop')
   .option('--language <lang>', 'vi|en', 'en')
   .option('--figma-ref <ref>')
+  .option('--design-context <path>', 'JSON DesignContext file (from Figma MCP or manual fallback)')
   .option('--session-id <id>')
   .option('--max-pages <n>', 'max parallel pages', '3')
   .option('--max-groups-per-page <n>', 'max parallel groups per page', '2')

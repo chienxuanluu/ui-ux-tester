@@ -14,6 +14,8 @@ import { saveState, sessionDir } from '../../report/state-store.js';
 import { renderHtml } from '../../report/render-html.js';
 import { renderMarkdown } from '../../report/render-md.js';
 import type { Page } from '../../types/domain.js';
+import type { DesignContext } from '../../design/compare.js';
+import { loadFigmaDesign } from '../../design/figma-adapter.js';
 
 function joinUrl(base: string, pagePath: string): string {
   const b = base.replace(/\/+$/, '');
@@ -55,6 +57,22 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
   }
 
   const state = createSessionState(cfg, previewUrl);
+
+  // Design context: explicit JSON file wins; otherwise try Figma adapter (fallback when no MCP client).
+  let design: DesignContext | undefined;
+  if (opts.designContext) {
+    design = JSON.parse(fs.readFileSync(opts.designContext, 'utf8')) as DesignContext;
+  } else if (cfg.figmaRef) {
+    design = await loadFigmaDesign(cfg.figmaRef);
+  }
+  if (design) {
+    state.session.designSource = {
+      kind: design.source === 'figma' ? 'figma' : design.source === 'screenshot' ? 'screenshot' : design.source === 'manual' ? 'manual' : 'none',
+      ref: cfg.figmaRef ?? design.ref,
+      fallbackUsed: design.fallbackUsed
+    };
+  }
+
   setSessionStatus(state, 'running');
   const catalogue = loadCatalogue();
   const viewports = resolveViewports(cfg.viewports);
@@ -74,7 +92,8 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
           const { results, findings } = await runPageChecks(page, pageId, catalogue, {
             groups: cfg.groups,
             viewport,
-            sessionId: state.session.id
+            sessionId: state.session.id,
+            design
           });
           pageMeta.status = 'completed';
           pageMeta.completedAt = new Date().toISOString();
