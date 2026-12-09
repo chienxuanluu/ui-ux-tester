@@ -12,5 +12,6 @@ dist/
 build/
 coverage/
 output_uiux/
+graphify-out/cache/
 *.log
 .env*
