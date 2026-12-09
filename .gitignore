@@ -1,4 +1,6 @@
-# Chỉ ignore đồ nặng: dependencies & build artifacts.
+# Chỉ ignore đồ nặng và output sinh ra:
+# - dependencies & build artifacts
+# - output_uiux/ (report + state sinh ra, không commit)
 # Mọi thứ còn lại (CLAUDE.md, .claude/, .specify/, graphify-out/) đều commit.
 
 node_modules/
@@ -8,3 +10,4 @@ __pycache__/
 *.py[cod]
 dist/
 build/
+output_uiux/
