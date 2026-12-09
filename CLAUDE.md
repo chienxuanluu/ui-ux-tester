@@ -15,7 +15,7 @@ Tài liệu yêu cầu gốc: `mo_ta_chung.md` — đọc trước khi bắt tay
 ## Nguyên tắc làm việc
 
 - Trao đổi với Chien bằng tiếng Việt; artifact gửi dev (bug report, ClickUp comment) bằng tiếng Anh.
-- Browser: mô hình lai — built-in browser (`mcp__Claude_Browser__*`) cho khám phá/visual review/tương tác; Playwright/headless Chromium cho check tự động và chạy song song. Không dùng `mcp__claude-in-chrome__*`.
+- Browser: mô hình lai — built-in browser (`mcp__Claude_Browser__*`) cho khám phá/visual review/tương tác; Playwright/headless Chromium (hoặc channel Chrome) cho check tự động và chạy song song. Nếu built-in browser không khả dụng, được dùng Claude in Chrome (`mcp__claude-in-chrome__*`) làm fallback read-only.
 - Preview theme: `shopify theme dev --environment=<preset>` — preset đọc store/password/theme từ `shopify.theme.toml`, cho link localhost không password. Nhiều trang test song song dùng chung một dev server.
 - Repo: `github.com/chienxuanluu/ui-ux-tester`. Commit mọi file cần cho team (`.claude/`, `.specify/`, `specs/`, graph outputs); `output_uiux/` (report/state sinh ra) không commit — nằm trong `.gitignore`. Chỉ ignore thêm dependencies/build artifacts nặng.
 - Không sửa repo `moxie-claude-toolkit` (read-only).

@@ -53,8 +53,9 @@ Report MUST giữ lịch sử thay đổi trạng thái (ai đổi, khi nào).
 - **Nền tảng**: sản phẩm là Claude Code plugin (skills, subagents, commands, scripts).
   Mọi artifact cần cho team MUST được commit để tái lập được trên máy khác.
 - **Trình duyệt**: mô hình lai — Claude built-in browser (`mcp__Claude_Browser__*`) cho khám phá,
-  visual review và thao tác tương tác; Playwright/headless Chromium cho kiểm tra tự động lặp lại
-  (DOM/computed style, screenshot, axe) và chạy song song. Cấm dùng `mcp__claude-in-chrome__*`.
+  visual review và thao tác tương tác; Playwright (headless Chromium hoặc channel Chrome) cho kiểm tra
+  tự động lặp lại (DOM/computed style, screenshot, axe) và chạy song song. Khi built-in browser không
+  khả dụng, MAY dùng Claude in Chrome (`mcp__claude-in-chrome__*`) làm fallback read-only.
 - **Shopify preview**: dùng `shopify theme dev --environment=<preset>`; preset đọc
   store/password/theme từ `shopify.theme.toml` để có link localhost không password.
   Nhiều trang test song song dùng chung một dev server.
@@ -75,8 +76,9 @@ Report MUST giữ lịch sử thay đổi trạng thái (ai đổi, khi nào).
 
 | Tài nguyên | Vai trò | Bắt buộc khi | Fallback khi thiếu |
 |---|---|---|---|
-| **Claude built-in browser** (`mcp__Claude_Browser__*`) | Khám phá trang, visual review, thao tác tương tác | Có bước cần agent quan sát/tương tác trực tiếp | Dùng Playwright cho phần kiểm tra tự động; cấm `mcp__claude-in-chrome__*` |
-| **Playwright / headless Chromium** | Kiểm tra tự động lặp lại: DOM, computed style, screenshot, axe; chạy song song | Mọi check tự động và test song song | Built-in browser cho visual review; ghi rõ giới hạn |
+| **Claude built-in browser** (`mcp__Claude_Browser__*`) | Khám phá trang, visual review, thao tác tương tác | Có bước cần agent quan sát/tương tác trực tiếp | Dùng Playwright cho kiểm tra tự động; Claude in Chrome fallback read-only nếu built-in không khả dụng |
+| **Playwright / headless Chromium (hoặc channel Chrome)** | Kiểm tra tự động lặp lại: DOM, computed style, screenshot, axe; chạy song song | Mọi check tự động và test song song | Built-in browser cho visual review; ghi rõ giới hạn |
+| **Claude in Chrome** (`mcp__claude-in-chrome__*`) | Fallback read-only khi built-in browser không khả dụng | Built-in browser không dùng được và đã được phép | Không có — báo tester và dừng phần cần browser |
 | **Figma Dev Mode MCP** | Lấy design context của frame/node | Có design Figma | Export screenshot/số đo thủ công; đánh dấu `NEEDS_REVIEW`; không bịa giá trị |
 | **ClickUp MCP** | Tạo ticket, đọc comment, cập nhật trạng thái | Workflow ticket ClickUp | Báo user kết nối qua `/mcp`; không tự post qua kênh khác khi chưa được duyệt |
 | **Google Sheets connector** | Đọc/ghi QA sheet | Workflow có QA sheet | Đọc qua built-in browser; mọi thao tác ghi phải có approval từng batch |
@@ -100,7 +102,7 @@ Nguyên tắc chung cho MCP/connector:
 | `git` | 2.40 | Version control |
 | `gh` | 2.40 | PR/issue (optional) |
 | `jq` | 1.7 | Xử lý JSON trong script |
-| Playwright (Node package) | theo lockfile | Kiểm tra tự động, screenshot, chạy song song |
+| Playwright (Node package) | theo lockfile | Kiểm tra tự động, screenshot, chạy song song (Chromium hoặc channel Chrome) |
 
 - Version thực tế MUST được ghi trong report (metadata) khi kết quả phụ thuộc vào công cụ.
 - Dependency mới MUST được khai báo trong `CLAUDE.md`/README và commit config; không cài ngầm.
@@ -154,4 +156,4 @@ runtime và MUST không mâu thuẫn với constitution.
 - **Compliance**: mỗi spec, plan, task và code review MUST đối chiếu constitution;
   vi phạm phải được nêu rõ và có waiver được duyệt, không được im lặng bỏ qua.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
+**Version**: 1.3.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
