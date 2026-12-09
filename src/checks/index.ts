@@ -6,6 +6,7 @@ import { checkTypography } from './typography.js';
 import { checkSpacing } from './spacing.js';
 import { checkDomW3c } from './dom-w3c.js';
 import { checkA11y } from './a11y.js';
+import { checkKeyboardFocus } from './a11y-interaction.js';
 
 export interface RunPageChecksOptions {
   groups?: CheckGroup[];
@@ -29,7 +30,10 @@ export async function runPageChecks(
   if (groups.includes('typography')) results.push(...(await checkTypography(page, pageId, catalogue, viewport, opts.design)));
   if (groups.includes('spacing')) results.push(...(await checkSpacing(page, pageId, catalogue, viewport, opts.design)));
   if (groups.includes('dom-w3c')) results.push(...(await checkDomW3c(page, pageId, catalogue, viewport)));
-  if (groups.includes('a11y')) results.push(...(await checkA11y(page, pageId, catalogue, viewport)));
+  if (groups.includes('a11y')) {
+    results.push(...(await checkA11y(page, pageId, catalogue, viewport)));
+    results.push(...(await checkKeyboardFocus(page, pageId, catalogue, viewport)));
+  }
 
   // Surface catalogue Phase 1 rules that were not covered (e.g. manual keyboard/focus checks)
   // so the report shows coverage gaps instead of silently omitting them.
