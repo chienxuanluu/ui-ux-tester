@@ -1,0 +1,56 @@
+import type { Page } from 'playwright';
+import type { Catalogue, CheckGroup, CheckResult, Finding, Viewport } from '../types/domain.js';
+import { makeFinding } from '../report/findings.js';
+import type { DesignContext } from '../design/compare.js';
+import { checkTypography } from './typography.js';
+import { checkSpacing } from './spacing.js';
+import { checkDomW3c } from './dom-w3c.js';
+import { checkA11y } from './a11y.js';
+
+export interface RunPageChecksOptions {
+  groups?: CheckGroup[];
+  viewport: Viewport;
+  sessionId?: string;
+  state?: Record<string, unknown>;
+  design?: DesignContext;
+}
+
+export async function runPageChecks(
+  page: Page,
+  pageId: string,
+  catalogue: Catalogue,
+  opts: RunPageChecksOptions
+): Promise<{ results: CheckResult[]; findings: Finding[] }> {
+  const groups = opts.groups ?? ['typography', 'spacing', 'dom-w3c', 'a11y'];
+  const viewport = opts.viewport;
+  const sessionId = opts.sessionId ?? 'session';
+  const results: CheckResult[] = [];
+
+  if (groups.includes('typography')) results.push(...(await checkTypography(page, pageId, catalogue, viewport, opts.design)));
+  if (groups.includes('spacing')) results.push(...(await checkSpacing(page, pageId, catalogue, viewport, opts.design)));
+  if (groups.includes('dom-w3c')) results.push(...(await checkDomW3c(page, pageId, catalogue, viewport)));
+  if (groups.includes('a11y')) results.push(...(await checkA11y(page, pageId, catalogue, viewport)));
+
+  const findings: Finding[] = [];
+  for (const result of results) {
+    if (result.status !== 'fail') continue;
+    if (!result.evidence || result.evidence.length === 0) {
+      result.status = 'unknown';
+      continue;
+    }
+    const rule = catalogue.rules.find((r) => r.id === result.checkId);
+    const hasDesign = opts.design?.values?.[result.checkId] !== undefined;
+    const effectiveRule = hasDesign && rule ? { ...rule, advisory: false, severity: 'major' as const } : rule;
+    const finding = makeFinding(result, effectiveRule, {
+      sessionId,
+      pageId,
+      viewport,
+      url: page.url(),
+      state: opts.state
+    });
+    result.findingId = finding.id;
+    findings.push(finding);
+  }
+
+  return { results, findings };
+}

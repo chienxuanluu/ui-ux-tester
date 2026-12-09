@@ -1,0 +1,10 @@
+{
+  "name": "ui-ux-tester",
+  "description": "UI/UX QA plugin for Shopify theme previews: standards-based checks, design parity, living report and retest loop",
+  "version": "0.1.0",
+  "author": {
+    "name": "chienxuanluu"
+  },
+  "license": "MIT",
+  "keywords": ["shopify", "ui-ux", "qa", "accessibility", "design-parity", "playwright"]
+}

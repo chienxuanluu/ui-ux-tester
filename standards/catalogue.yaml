@@ -1,0 +1,145 @@
+version: "1.0.0"
+rules:
+  - id: typography.body-size
+    group: typography
+    phase: 1
+    title: Body font size below recommended minimum
+    standard: Shopify Theme Store / readability heuristic
+    standard_url: https://shopify.dev/docs/storefronts/themes/best-practices/accessibility
+    severity: minor
+    method: computed-style
+    evidence_type: [computed]
+    applicability:
+      selector: body
+    advisory: true
+    expected: ">=16px"
+    tolerance:
+      px: 0.5
+
+  - id: typography.line-height
+    group: typography
+    phase: 1
+    title: Body line height below recommended minimum
+    standard: WCAG 2.2 / readability heuristic
+    standard_url: https://www.w3.org/TR/WCAG22/
+    severity: minor
+    method: computed-style
+    evidence_type: [computed]
+    applicability:
+      selector: body
+    advisory: true
+    expected: ">=1.4"
+    tolerance:
+      ratio: 0.05
+
+  - id: spacing.container-padding
+    group: spacing
+    phase: 1
+    title: Main container padding below minimum
+    standard: Shopify Theme Store / spacing heuristic
+    standard_url: https://shopify.dev/docs/storefronts/themes/best-practices/accessibility
+    severity: minor
+    method: computed-style
+    evidence_type: [computed]
+    applicability:
+      selector: main
+    advisory: true
+    expected: ">=8px"
+    tolerance:
+      px: 2
+
+  - id: dom-w3c.empty-href
+    group: dom-w3c
+    phase: 1
+    title: Anchor with empty href
+    standard: W3C HTML / WCAG 2.2
+    standard_url: https://www.w3.org/TR/WCAG22/
+    severity: major
+    method: html-validate
+    evidence_type: [dom]
+    applicability:
+      selector: a[href=""]
+
+  - id: dom-w3c.img-alt
+    group: dom-w3c
+    phase: 1
+    title: Image missing alt attribute
+    standard: WCAG 2.2 1.1.1
+    standard_url: https://www.w3.org/TR/WCAG22/#non-text-content
+    severity: major
+    method: html-validate
+    evidence_type: [dom]
+    applicability:
+      selector: img:not([alt])
+
+  - id: dom-w3c.heading-order
+    group: dom-w3c
+    phase: 1
+    title: Heading level skipped
+    standard: WCAG 2.2 1.3.1
+    standard_url: https://www.w3.org/TR/WCAG22/#info-and-relationships
+    severity: minor
+    method: html-validate
+    evidence_type: [dom]
+    applicability:
+      scope: document
+
+  - id: dom-w3c.input-label
+    group: dom-w3c
+    phase: 1
+    title: Form input missing label
+    standard: WCAG 2.2 3.3.2
+    standard_url: https://www.w3.org/TR/WCAG22/#labels-or-instructions
+    severity: major
+    method: html-validate
+    evidence_type: [dom]
+    applicability:
+      selector: input
+
+  - id: a11y.color-contrast
+    group: a11y
+    phase: 1
+    title: Insufficient text contrast
+    standard: WCAG 2.2 1.4.3
+    standard_url: https://www.w3.org/TR/WCAG22/#contrast-minimum
+    severity: major
+    method: axe
+    evidence_type: [axe]
+    applicability:
+      scope: document
+
+  - id: a11y.keyboard
+    group: a11y
+    phase: 1
+    title: Interactive element not keyboard operable
+    standard: WCAG 2.2 2.1.1
+    standard_url: https://www.w3.org/TR/WCAG22/#keyboard
+    severity: blocker
+    method: manual
+    evidence_type: [manual, dom]
+    applicability:
+      scope: document
+
+  - id: a11y.focus-visible
+    group: a11y
+    phase: 1
+    title: Focus indicator not visible
+    standard: WCAG 2.2 2.4.7
+    standard_url: https://www.w3.org/TR/WCAG22/#focus-visible
+    severity: major
+    method: manual
+    evidence_type: [manual, screenshot]
+    applicability:
+      scope: document
+
+  - id: a11y.target-size
+    group: a11y
+    phase: 1
+    title: Touch target below minimum size
+    standard: WCAG 2.2 2.5.8
+    standard_url: https://www.w3.org/TR/WCAG22/#target-size-minimum
+    severity: minor
+    method: bounding-box
+    evidence_type: [computed]
+    applicability:
+      selector: button, a, input

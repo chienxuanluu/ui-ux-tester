@@ -1,0 +1,37 @@
+---
+name: uiux-test
+description: Orchestrate UI/UX QA for Shopify theme previews. Use when the user asks to QA/test/validate a theme preview, compare Figma design, or retest fixes. Runs standards-based checks (typography, spacing, DOM/W3C, a11y), produces a living report in output_uiux/, and supports retest.
+---
+
+# /uiux-test — UI/UX QA orchestrator
+
+You are the orchestrator. Deterministic checks run through the `uiux-test` CLI; subagents provide
+parallelism and per-page reasoning. Follow the project constitution and `contracts/orchestration.md`.
+
+## Flow
+
+1. **Parse input**: design source (Figma ref / screenshot / manual / none), preview source
+   (`--preview-url` or `--environment` from `shopify.theme.toml`), and pages.
+2. **Ask before running** if input is missing. Check resource availability first:
+   - Figma MCP optional → fallback screenshot/manual + `NEEDS_REVIEW`.
+   - Shopify Dev MCP optional → catalogue/knowledge fallback; never block checks.
+   - Built-in browser primary for exploration/visual review; Playwright for automated checks;
+     Claude in Chrome only as read-only fallback when built-in unavailable.
+3. **Run**: `uiux-test run --preview-url <url> --pages home,collection,pdp --groups typography,spacing,dom-w3c,a11y --language en`
+   or `--environment <name>`. For parallel work, spawn `uiux-page-tester` subagents per page/group
+   within concurrency caps (default 3 pages / 2 groups / 6 contexts).
+4. **Merge** partial results into `output_uiux/sessions/<id>/state.json` (CLI does this).
+5. **Report**: `uiux-test report --session <id> --format html`. Phase 2 groups are `not_run` in v1.
+6. **Share**: `uiux-test share --session <id>` prints local path + tunnel instructions. Do NOT call
+   external services or post to ClickUp/Sheets.
+7. **Retest**: when dev reports fixes, `uiux-test retest --session <id> [--findings ids]`.
+   If `location_changed`, require tester confirmation (`--confirm`) before QA verdict.
+
+## Hard rules
+
+- Do not edit product/theme code while testing; only report.
+- Every finding needs evidence + standardRef; missing evidence → `UNKNOWN`/`NEEDS_REVIEW`.
+- No fabricated design values. No secrets in output/logs.
+- All browser fallbacks are read-only; external writes require explicit approval.
+- When `graphify-out/graph.json` exists, query the graph before codebase reads; pass this rule to subagents.
+- Report language configurable (vi/en); default en for dev-facing artifacts.

@@ -1,0 +1,111 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execa } from 'execa';
+import { parseConfig, resolveViewports } from '../../config/session-config.js';
+import { loadCatalogue } from '../../standards/catalogue-loader.js';
+import { launchBrowser, newPage, gotoPage } from '../../browser/playwright-manager.js';
+import { runPageChecks } from '../../checks/index.js';
+import {
+  createSessionState,
+  setSessionStatus,
+  addPageResult
+} from '../../orchestrator/session.js';
+import { saveState, sessionDir } from '../../report/state-store.js';
+import { renderHtml } from '../../report/render-html.js';
+import { renderMarkdown } from '../../report/render-md.js';
+import type { Page } from '../../types/domain.js';
+
+function joinUrl(base: string, pagePath: string): string {
+  const b = base.replace(/\/+$/, '');
+  const p = pagePath.startsWith('/') ? pagePath : `/${pagePath}`;
+  return b + p;
+}
+
+async function startThemeDev(environment: string): Promise<{ url: string; sub: any }> {
+  const sub = execa('shopify', ['theme', 'dev', '--environment', environment], {
+    all: true,
+    buffer: false,
+    reject: false
+  });
+  const url = await new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('shopify theme dev timeout')), 90000);
+    sub.all?.on('data', (chunk: Buffer) => {
+      const m = String(chunk).match(/http:\/\/127\.0\.0\.1:\d+/);
+      if (m) {
+        clearTimeout(timer);
+        resolve(m[0]);
+      }
+    });
+    sub.catch((err: Error) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+  return { url, sub };
+}
+
+export async function runCommand(opts: Record<string, any>): Promise<number> {
+  const cfg = parseConfig(opts);
+  let previewUrl = cfg.previewUrl ?? '';
+  let themeSub: any = null;
+  if (cfg.environment) {
+    const started = await startThemeDev(cfg.environment);
+    previewUrl = started.url;
+    themeSub = started.sub;
+  }
+
+  const state = createSessionState(cfg, previewUrl);
+  setSessionStatus(state, 'running');
+  const catalogue = loadCatalogue();
+  const viewports = resolveViewports(cfg.viewports);
+  const browser = await launchBrowser();
+  let failed = false;
+
+  try {
+    for (const pagePath of cfg.pages) {
+      const url = joinUrl(previewUrl, pagePath);
+      const pageId = pagePath.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'home';
+      for (const viewport of viewports) {
+        const startedAt = new Date().toISOString();
+        const pageMeta: Page = { id: pageId, url, viewport, status: 'running', startedAt };
+        try {
+          const { context, page } = await newPage(browser, viewport);
+          await gotoPage(page, url, cfg.timeoutMs);
+          const { results, findings } = await runPageChecks(page, pageId, catalogue, {
+            groups: cfg.groups,
+            viewport,
+            sessionId: state.session.id
+          });
+          pageMeta.status = 'completed';
+          pageMeta.completedAt = new Date().toISOString();
+          addPageResult(state, pageMeta, results, findings);
+          await context.close();
+        } catch (err) {
+          failed = true;
+          pageMeta.status = 'failed';
+          pageMeta.completedAt = new Date().toISOString();
+          addPageResult(state, pageMeta, [], []);
+          console.error(`Page failed: ${url} (${viewport.name}):`, (err as Error).message);
+        }
+      }
+    }
+
+    setSessionStatus(state, failed ? 'failed' : 'completed');
+    const dir = sessionDir(state.session.id);
+    fs.mkdirSync(dir, { recursive: true });
+    const htmlPath = path.join(dir, 'report.html');
+    const mdPath = path.join(dir, 'report.md');
+    fs.writeFileSync(htmlPath, renderHtml(state), 'utf8');
+    fs.writeFileSync(mdPath, renderMarkdown(state), 'utf8');
+    state.report.formats = { json: 'state.json', html: 'report.html', markdown: 'report.md' };
+    state.report.generatedAt = new Date().toISOString();
+    saveState(state);
+
+    console.log(`Session ${state.session.id}: ${state.findings.length} findings`);
+    console.log(`Report: ${htmlPath}`);
+    return failed ? 3 : 0;
+  } finally {
+    await browser.close();
+    if (themeSub) themeSub.kill();
+  }
+}

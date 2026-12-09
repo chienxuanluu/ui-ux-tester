@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ui-ux-tester",
+  "description": "UI/UX QA plugin for Shopify theme previews: standards-based checks, design parity, living report and retest loop",
+  "owner": {
+    "name": "chienxuanluu"
+  },
+  "plugins": [
+    {
+      "name": "ui-ux-tester",
+      "description": "QA UI/UX theme Shopify: typography, spacing, DOM/W3C, a11y; Figma design parity; living report + retest; parallel page/check testing",
+      "version": "0.1.0",
+      "author": {
+        "name": "chienxuanluu"
+      },
+      "source": "./",
+      "category": "development",
+      "keywords": ["shopify", "ui-ux", "qa", "accessibility", "design-parity", "playwright"]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+# ui-ux-tester
+
+Claude Code plugin + CLI for UI/UX QA of Shopify theme previews.
+
+Phase 1 checks: **typography, spacing, DOM/W3C, a11y (WCAG 2.2 AA / Shopify Theme Store)**.
+Phase 2 (deferred): actions, perfect pixel, performance (Lighthouse), browser matrix.
+
+## Install as a Claude Code plugin
+
+```bash
+/plugin marketplace add chienxuanluu/ui-ux-tester
+/plugin install ui-ux-tester@ui-ux-tester
+```
+
+Local development:
+
+```bash
+claude --plugin-dir .
+# or
+/plugin marketplace add /path/to/ui-ux-tester
+```
+
+> The repository is private; teammates need access before they can add/install it.
+
+## CLI
+
+```bash
+npm install
+npx playwright install chromium
+npm run build
+
+# Run QA against a preview URL
+node dist/cli/index.js run --preview-url http://127.0.0.1:9292 --pages home,collection,pdp --language en
+
+# Or use a Shopify theme environment (shopify.theme.toml)
+node dist/cli/index.js run --environment qa --pages home,collection,pdp
+
+# Report / share / retest
+node dist/cli/index.js report --session <id> --format html
+node dist/cli/index.js share --session <id>
+node dist/cli/index.js retest --session <id> [--findings id1,id2] [--confirm]
+node dist/cli/index.js state --session <id> --validate
+```
+
+Reports and state live in `output_uiux/` (gitignored). Sharing is **local + tunnel instructions**;
+the tool does not call external services or post to ClickUp/Sheets.
+
+## Workflow
+
+1. `/uiux-test` skill orchestrates: parse input → ask if missing → availability check → run checks.
+2. Subagents (`uiux-page-tester`) test pages/groups in parallel (default caps 3 pages / 2 groups / 6 contexts).
+3. `uiux-report-writer` aggregates findings into a living report.
+4. Dev fixes → `retest` → `qa_done` / `qa_rejected` with new evidence. `location_changed` requires tester confirmation.
+
+## Browser policy (constitution v1.3.2)
+
+- Built-in Claude browser: exploration / visual review / interaction.
+- Playwright (Chromium or Chrome channel): automated checks and parallel runs.
+- Claude in Chrome: **read-only fallback only** when built-in browser is unavailable.
+- All fallbacks are read-only; external writes require explicit approval.
+
+## Resources
+
+- Figma Dev Mode MCP: optional; fallback screenshot/manual + `NEEDS_REVIEW`.
+- Shopify Dev MCP: optional; missing MCP never blocks checks.
+- ClickUp / Google Sheets: not integrated in v1 (team `/qa` workflow resources).
+
+## Development
+
+```bash
+npm test       # Vitest unit + integration (fixture site, Playwright)
+npm run build  # TypeScript → dist/
+npm run lint
+```
+
+Specs and contracts: `specs/001-shopify-theme-ui-qa/`. Constitution: `.specify/memory/constitution.md`.

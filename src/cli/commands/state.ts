@@ -1,0 +1,18 @@
+import { loadState } from '../../report/state-store.js';
+import { validateStateContract } from '../../report/schema.js';
+
+export async function stateCommand(opts: Record<string, any>): Promise<number> {
+  const state = loadState(opts.session);
+  if (opts.validate) {
+    const result = validateStateContract(state);
+    if (!result.valid) {
+      console.error('State INVALID:', JSON.stringify(result.errors, null, 2));
+      return 1;
+    }
+    console.log('State valid against contracts/report.schema.json');
+    return 0;
+  }
+  console.log(JSON.stringify(state.session, null, 2));
+  console.log(`Findings: ${state.findings.length}`);
+  return 0;
+}
