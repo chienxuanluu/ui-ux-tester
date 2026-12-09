@@ -48,6 +48,19 @@ async function startThemeDev(environment: string): Promise<{ url: string; sub: a
 
 export async function runCommand(opts: Record<string, any>): Promise<number> {
   const cfg = parseConfig(opts);
+
+  // FR-002: missing design source must be clarified before running.
+  // The skill asks the user interactively; the CLI requires an explicit choice.
+  if (!cfg.figmaRef && !opts.designContext && !cfg.noDesign) {
+    console.error(
+      'Missing design source. Ask the user whether they have Figma, then provide:\n' +
+        '  --figma-ref <url> [--design-context <json>]\n' +
+        '  or --design-context <json> (screenshot/manual fallback)\n' +
+        '  or --no-design (standards-only + advisory, no design parity)'
+    );
+    return 2;
+  }
+
   let previewUrl = cfg.previewUrl ?? '';
   let themeSub: any = null;
   if (cfg.environment) {

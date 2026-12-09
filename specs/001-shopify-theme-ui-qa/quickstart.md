@@ -36,7 +36,7 @@ Use `tests/fixtures/` (static HTML with known typography, spacing, DOM/W3C, and 
 
 ```bash
 uiux-test run --preview-url http://localhost:<fixture-port>/home \
-  --pages home --groups typography,spacing,dom-w3c,a11y --language en
+  --pages home --groups typography,spacing,dom-w3c,a11y --language en --no-design
 ```
 
 Expected outcomes:

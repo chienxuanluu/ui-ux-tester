@@ -21,6 +21,7 @@ program
   .option('--language <lang>', 'vi|en', 'en')
   .option('--figma-ref <ref>')
   .option('--design-context <path>', 'JSON DesignContext file (from Figma MCP or manual fallback)')
+  .option('--no-design', 'explicitly run standards-only without design parity')
   .option('--session-id <id>')
   .option('--max-pages <n>', 'max parallel pages', '3')
   .option('--max-groups-per-page <n>', 'max parallel groups per page', '2')
@@ -35,7 +36,8 @@ program
       maxPages: Number(opts.maxPages),
       maxGroupsPerPage: Number(opts.maxGroupsPerPage),
       maxContexts: Number(opts.maxContexts),
-      timeoutMs: Number(opts.timeoutMs)
+      timeoutMs: Number(opts.timeoutMs),
+      noDesign: opts.design === false
     };
     process.exitCode = await runCommand(parsed);
   });

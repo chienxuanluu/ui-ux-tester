@@ -106,7 +106,7 @@ Tester chọn nhiều trang (home, collection, PDP, page...) và công cụ ch�
 ### Functional Requirements
 
 - **FR-001**: Người dùng MUST có thể bắt đầu phiên QA bằng prompt, chỉ định design (Figma), nguồn preview (URL hoặc preset env) và phạm vi trang.
-- **FR-002**: Công cụ MUST phát hiện input thiếu và hỏi lại trước khi chạy; MUST đề xuất lựa chọn thay thế khi nguồn design hoặc preview không khả dụng.
+- **FR-002**: Công cụ MUST phát hiện input thiếu và hỏi lại trước khi chạy; MUST đề xuất lựa chọn thay thế khi nguồn design hoặc preview không khả dụng. Khi thiếu design source, MUST hỏi user có Figma hay không (link/frame, screenshot/export, manual measurements, hoặc none) trước khi chạy; không được tự ý bỏ qua design parity.
 - **FR-003**: Công cụ MUST cho tester chọn phạm vi trang trước khi test (home, collection, PDP, page tùy chỉnh...).
 - **FR-004**: Với preset env, công cụ MUST đọc cấu hình theme preview, chạy theme dev và lấy link localhost không password để test.
 - **FR-005**: Công cụ MUST ưu tiên lấy design context qua Figma MCP khi khả dụng (optional); khi MCP chưa cấu hình hoặc lỗi, MUST dùng fallback export screenshot/số đo thủ công và đánh dấu `NEEDS_REVIEW`, không chặn các check khác.

@@ -29,8 +29,8 @@ npm install
 npx playwright install chromium
 npm run build
 
-# Run QA against a preview URL
-node dist/cli/index.js run --preview-url http://127.0.0.1:9292 --pages home,collection,pdp --language en
+# Run QA against a preview URL (standards-only; no design parity)
+node dist/cli/index.js run --preview-url http://127.0.0.1:9292 --pages home,collection,pdp --language en --no-design
 
 # Or use a Shopify theme environment (shopify.theme.toml)
 node dist/cli/index.js run --environment qa --pages home,collection,pdp

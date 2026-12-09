@@ -12,7 +12,13 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
 
 1. **Parse input**: design source (Figma ref / screenshot / manual / none), preview source
    (`--preview-url` or `--environment` from `shopify.theme.toml`), and pages.
-2. **Ask before running** if input is missing. Check resource availability first:
+2. **Ask before running** if input is missing.
+   - **Design source is mandatory to clarify**: if the user did not provide a Figma link/frame,
+     screenshot, or manual measurements, MUST ask: "Bạn có design Figma không?" with options:
+     (a) Figma link/frame, (b) screenshot/export, (c) manual measurements, (d) none (standards-only + advisory).
+     Wait for the answer before running. Do NOT silently skip design parity.
+   - If preview source or pages are missing, ask as well.
+   Check resource availability first:
    - Figma MCP optional → fallback screenshot/manual + `NEEDS_REVIEW`.
    - Shopify Dev MCP optional → catalogue/knowledge fallback; never block checks.
    - Built-in browser primary for exploration/visual review; Playwright for automated checks;

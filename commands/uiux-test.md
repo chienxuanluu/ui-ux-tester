@@ -9,6 +9,7 @@ User input: $ARGUMENTS
 
 Steps:
 1. If no preview source or pages are provided, ask the user before running.
+   If no design source is provided, MUST ask whether the user has Figma (link/screenshot/manual/none) before running.
 2. Use the CLI (`uiux-test run/check/retest/report/share/state`) for deterministic work.
 3. Spawn `uiux-page-tester` subagents for parallel pages/groups within concurrency caps.
 4. Produce a living report in `output_uiux/` and share locally (no external writes).
