@@ -93,7 +93,7 @@ src/
 ├── config/                    # session config + shopify.theme.toml parser
 ├── browser/                   # Playwright manager, fallback policy, evidence capture
 ├── checks/                    # typography, spacing, dom-w3c, a11y (Phase 1)
-├── design/                    # Figma adapter + screenshot/manual fallback
+├── design/                    # Figma adapter + fallback + optional Shopify Dev MCP lookup
 ├── report/                    # state store, schema, HTML/Markdown renderer
 ├── orchestrator/              # session lifecycle, parallel runner, merge
 ├── standards/                 # catalogue loader + rule engine

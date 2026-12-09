@@ -52,7 +52,7 @@ runtime output in `output_uiux/` (gitignored).
 
 - [ ] T009 [P] Define domain types in `src/types/domain.ts` per data-model.md: Session status enum `created|running|completed|failed`; Page status `pending|running|completed|failed`; Finding status `open|fixed|in_retest|qa_done|qa_rejected`; severity `blocker|major|minor`; Evidence type `screenshot|dom|computed|axe|manual`; HistoryEntry actor `agent|runner|tester`
 - [ ] T010 [P] Implement catalogue loader/validator in `src/standards/catalogue-loader.ts` against `contracts/check-catalogue.schema.json`; required rule fields: id, group, phase, title, standard, standard_url, severity, method, evidence_type, applicability
-- [ ] T011 [P] Create `standards/catalogue.yaml` with Phase 1 rules (typography, spacing, dom-w3c, a11y) and Phase 2 placeholders (actions, perfect-pixel, performance, browser-matrix); each rule has standard_url and severity; non-catalogue heuristics marked `advisory: true`
+- [ ] T011 [P] Create `standards/catalogue.yaml` with required `version` field and Phase 1 rules (typography, spacing, dom-w3c, a11y) + Phase 2 placeholders; each rule has standard_url/severity; enumerate minimum thresholds (contrast ≥4.5:1 normal / ≥3:1 large, touch target ≥24px, focus visible, keyboard operable, alt/label required, heading order); default tolerances spacing ±2px, font-size ±0.5px, line-height ±0.05, color ΔE00 ≤2.0; non-catalogue heuristics `advisory: true`
 - [ ] T012 [P] Implement report/state schema validation in `src/report/schema.ts` against `contracts/report.schema.json`; enforce Finding `evidence` minItems 1, `standardRef` minLength 1, ID pattern `^F-[a-z0-9-]+-[a-z0-9.-]+-[a-f0-9]{8}$`, HistoryEntry `to: qa_rejected` requires `reason`
 - [ ] T013 Implement atomic state store in `src/report/state-store.ts` (read/write `output_uiux/sessions/<id>/state.json`, append-only history, no password/token fields)
 - [ ] T014 [P] Implement session config parser in `src/config/session-config.ts` (pages, viewports desktop 1440/mobile 390, language vi|en, concurrency, designSource, previewSource)
@@ -94,7 +94,7 @@ report shows Phase 1 ran and Phase 2 not_run.
 - [ ] T031 [P] [US1] Implement a11y check in `src/checks/a11y.ts` (@axe-core/playwright WCAG 2.2 AA + Shopify keyboard/focus/contrast custom rules; manual checklist items use method manual)
 - [ ] T032 [US1] Implement check runner in `src/checks/index.ts` (execute selected groups; produce CheckResult; fail requires evidence else unknown/NEEDS_REVIEW)
 - [ ] T033 [US1] Implement finding generation + stable ID in `src/report/findings.ts` (ID `F-<pageSlug>-<checkId>-<fingerprint8>`; fingerprint from normalize(selector)+componentKey+property+viewport+state; evidence required)
-- [ ] T034 [US1] Implement severity rubric in `src/report/severity.ts` (catalogue default blocker/major/minor; impact override MUST record reason in history)
+- [ ] T034 [US1] Implement severity rubric in `src/report/severity.ts` (catalogue default; override rubric: blocker=chặn mua hàng/checkout hoặc a11y nghiêm trọng, major=ảnh hưởng UX chính/WCAG AA, minor=cosmetic; override MUST record reason + evidence in history)
 - [ ] T035 [US1] Implement basic HTML report renderer in `src/report/render-html.ts` (findings list, severity/status summary, phaseCoverage Phase 1 ran / Phase 2 not_run, language vi/en)
 - [ ] T036 [P] [US1] Implement Markdown report renderer in `src/report/render-md.ts`
 - [ ] T037 [US1] Implement `uiux-test run` in `src/cli/commands/run.ts` (preview-url or environment; pages/groups/viewports/language; start theme dev when environment; write state/evidence; exit 0 or 3)
@@ -129,7 +129,7 @@ and affected comparisons marked NEEDS_REVIEW; no fabricated design values.
 - [ ] T047 [US2] Update designSource handling in `src/orchestrator/session.ts` (kind figma|screenshot|manual|none; fallbackUsed)
 - [ ] T048 [US2] Extend `src/report/render-html.ts` to show design expected vs actual and NEEDS_REVIEW badge
 - [ ] T049 [US2] Wire Figma input into `skills/uiux-test/SKILL.md` (ask for Figma ref; availability check; fallback; no blocking other checks)
-- [ ] T050 [US2] Add design-compare rules/tolerance to `standards/catalogue.yaml` (method computed-style/bounding-box; standard_ref)
+- [ ] T050 [US2] Add design-compare rules to `standards/catalogue.yaml` (method computed-style/bounding-box; standard_ref; default tolerances spacing ±2px, font-size ±0.5px, line-height ±0.05, color ΔE00 ≤2.0; per-rule override)
 
 **Checkpoint**: US1 and US2 both work independently
 
@@ -153,7 +153,7 @@ tunnel instructions without external calls.
 ### Implementation for User Story 3
 
 - [ ] T054 [US3] Implement finding state machine + history in `src/report/state-machine.ts` (actors agent|runner|tester; reason required for qa_rejected; append-only)
-- [ ] T055 [US3] Implement retest matching in `src/report/retest-matching.ts` (recompute ID; similarity fallback componentKey/property/viewport; location_changed flag; tester confirm gate)
+- [ ] T055 [US3] Implement retest matching in `src/report/retest-matching.ts` (recompute ID; similarity fallback: same pageId/checkId/componentKey/property/viewport/state, selector token Jaccard ≥0.6 → candidate + `location_changed`; tester confirm gate before QA verdict)
 - [ ] T056 [US3] Implement `uiux-test retest` in `src/cli/commands/retest.ts` (re-run findings; new evidence; update state; location_changed requires confirm before qa_done/qa_rejected)
 - [ ] T057 [US3] Implement `uiux-test share` in `src/cli/commands/share.ts` (print HTML path + tunnel instructions; MUST NOT spawn tunnel or call external services)
 - [ ] T058 [US3] Implement `uiux-test state` in `src/cli/commands/state.ts` (validate state against contracts/report.schema.json)
@@ -176,7 +176,7 @@ does not abort others; merged report contains distinct findings per page; concur
 ### Tests for User Story 4 ⚠️
 
 - [ ] T062 [P] [US4] Unit test for concurrency caps in `tests/unit/concurrency.test.ts` (defaults 3/2/6; override; caps enforced)
-- [ ] T063 [P] [US4] Integration test for parallel pages in `tests/integration/us4-parallel.test.ts` (3 pages, one fails; others complete; merged report no duplicates; same component on two pages → distinct IDs)
+- [ ] T063 [P] [US4] Integration test for parallel pages in `tests/integration/us4-parallel.test.ts` (3 pages, one fails; others complete; merged report no duplicates; same component on two pages → distinct IDs; assert 4-page parallel duration ≤150% single-page baseline per SC-005)
 
 ### Implementation for User Story 4
 
@@ -202,11 +202,12 @@ does not abort others; merged report contains distinct findings per page; concur
 - [ ] T074 [P] Implement vi/en report i18n in `src/report/i18n.ts` (language config; default en for dev artifacts; vi for internal)
 - [ ] T075 [P] Add fallback/error-path tests `tests/integration/fallbacks.test.ts` (Figma missing, browser fallback, Shopify env missing, tunnel not ready)
 - [ ] T076 Security hardening + test `tests/unit/no-secrets.test.ts` (no password/token in output_uiux or logs; theme-toml password never persisted)
-- [ ] T077 [P] Run quickstart.md validation scenarios and record results in `specs/001-shopify-theme-ui-qa/validation-results.md`
+- [ ] T077 [P] Run quickstart.md validation scenarios and record results in `specs/001-shopify-theme-ui-qa/validation-results.md` (include SC-001 3-page ≤30min timing and SC-005 parallel ratio evidence)
 - [ ] T078 [P] Build graphify graph (`/graphify .`) and commit `graphify-out/` per constitution; ensure hooks no-op when graph absent
 - [ ] T079 Code cleanup/refactor in `src/` and `tests/`; lint/format pass; remove dead code
 - [ ] T080 [P] Update `CLAUDE.md`/`.specify/memory/constitution.md` if implementation reveals drift (governance amendment via /speckit-constitution)
-- [ ] T081 Final verification: `npm test`, `npm run build`, quickstart scenarios; record evidence in `specs/001-shopify-theme-ui-qa/validation-results.md`
+- [ ] T081 Final verification: `npm test`, `npm run build`, quickstart scenarios; record evidence + timing (SC-001/SC-005) in `specs/001-shopify-theme-ui-qa/validation-results.md`
+- [ ] T082 [P] Implement optional Shopify Dev MCP lookup in `src/design/shopify-dev-mcp.ts` and wire availability check into `skills/uiux-test/SKILL.md` (FR-021 SHOULD; missing MCP MUST NOT block checks)
 
 ---
 

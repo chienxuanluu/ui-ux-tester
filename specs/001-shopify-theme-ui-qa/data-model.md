@@ -161,3 +161,7 @@ trạng thái kết thúc của vòng hiện tại; không xóa finding, chỉ a
 - `phaseCoverage` phải ghi rõ nhóm Phase 2 là `not_run` ở v1.
 - Report JSON phải validate bằng `contracts/report.schema.json`.
 - Nếu finding có `location_changed`, runner MUST NOT tự chốt `qa_done`/`qa_rejected`; cần tester confirm.
+- Catalogue MUST có `version`; rule thiếu `standard_url` hoặc `severity` bị reject.
+- Tolerance mặc định design compare: spacing ±2px, font-size ±0.5px, line-height ±0.05, color ΔE00 ≤2.0; catalogue override per rule.
+- Similarity fallback: cùng pageId/checkId/componentKey/property/viewport/state; selector khác nhưng componentKey+property trùng và Jaccard token selector ≥0.6 → candidate + `location_changed`.
+- Severity override rubric: blocker = chặn mua hàng/checkout hoặc a11y nghiêm trọng; major = ảnh hưởng UX chính/WCAG AA; minor = cosmetic; override MUST có reason + evidence trong history.
