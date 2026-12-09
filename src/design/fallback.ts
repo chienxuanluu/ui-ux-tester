@@ -14,6 +14,7 @@ export function fallbackDesignContext(
     values: manualValues ?? {},
     fallbackUsed: true,
     needsReview: true,
-    ref
+    ref,
+    screenshotPath
   };
 }

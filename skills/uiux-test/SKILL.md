@@ -40,8 +40,9 @@ When the user provides a Figma link/frame:
 2. If Figma MCP is available, extract design values for the selected frame/viewport and write
    `output_uiux/sessions/<id>/design-context.json`:
    ```json
-   { "source": "figma", "values": { "typography.body-size": "16px", "spacing.container-padding": "16px" }, "fallbackUsed": false, "ref": "<figma-url>" }
+   { "source": "figma", "values": { "typography.body-size": "16px", "spacing.container-padding": "16px" }, "fallbackUsed": false, "ref": "<figma-url>", "screenshotPath": "<path-to-figma-frame-export.png>" }
    ```
+   Export the Figma frame as PNG and set `screenshotPath` so the report shows **live vs design side-by-side**.
    Then run the CLI with `--design-context <path>`.
 3. If Figma MCP is unavailable, use fallback (export screenshot / manual measurements), set
    `"fallbackUsed": true, "needsReview": true`, and still pass `--design-context`. Never fabricate values.

@@ -14,21 +14,36 @@ function badge(kind: string, value: string): string {
   return `<span class="badge ${esc(kind)}-${esc(value)}">${esc(value)}</span>`;
 }
 
+function shotSrc(e: { path?: string }): string {
+  return e.path ? `evidence/${esc(path.basename(e.path))}` : '';
+}
+
 function evidenceHtml(f: Finding): string {
   if (!f.evidence.length) return '<p class="muted">No evidence</p>';
-  return f.evidence
-    .map((e) => {
-      const img =
-        e.type === 'screenshot' && e.path
-          ? `<img class="evidence-img" src="evidence/${esc(path.basename(e.path))}" alt="screenshot evidence" loading="lazy" />`
-          : '';
-      const content =
-        e.content !== undefined
-          ? `<pre class="evidence-content">${esc(JSON.stringify(e.content, null, 2))}</pre>`
-          : '';
-      return `<div class="evidence-item">${img}<div><strong>${esc(e.type)}</strong> <span class="muted">${esc(e.capturedAt)} · ${esc(e.source ?? '')}</span>${content}</div></div>`;
-    })
-    .join('\n');
+  const kind = (e: { content?: unknown }) => (e.content as Record<string, unknown> | undefined)?.kind;
+  const shots = f.evidence.filter((e) => e.type === 'screenshot');
+  const live = shots.find((e) => kind(e) === 'live');
+  const design = shots.find((e) => kind(e) === 'design');
+  const elements = shots.filter((e) => kind(e) === 'element');
+  const others = f.evidence.filter((e) => e.type !== 'screenshot');
+
+  let html = '';
+  if (live && design) {
+    html += `<div class="comparison">
+      <figure><img src="${shotSrc(live)}" alt="Live screenshot" loading="lazy" /><figcaption>Live</figcaption></figure>
+      <figure><img src="${shotSrc(design)}" alt="Design screenshot" loading="lazy" /><figcaption>Design</figcaption></figure>
+    </div>`;
+  } else if (live) {
+    html += `<figure class="single-shot"><img src="${shotSrc(live)}" alt="Live screenshot" loading="lazy" /><figcaption>Live</figcaption></figure>`;
+  }
+  for (const el of elements) {
+    html += `<figure class="single-shot"><img src="${shotSrc(el)}" alt="Element screenshot" loading="lazy" /><figcaption>${esc((el.content as Record<string, unknown>)?.selector ?? 'element')}</figcaption></figure>`;
+  }
+  for (const e of others) {
+    const content = e.content !== undefined ? `<pre class="evidence-content">${esc(JSON.stringify(e.content, null, 2))}</pre>` : '';
+    html += `<div class="evidence-item"><div><strong>${esc(e.type)}</strong> <span class="muted">${esc(e.capturedAt)} · ${esc(e.source ?? '')}</span>${content}</div></div>`;
+  }
+  return html;
 }
 
 function historyHtml(f: Finding): string {
@@ -51,6 +66,7 @@ function findingCard(f: Finding, l: ReturnType<typeof t>): string {
     <span class="chevron" aria-hidden="true">▸</span>
   </button>
   <div class="finding-body" hidden>
+    ${f.description ? `<p class="finding-desc">${esc(f.description)}</p>` : ''}
     <dl class="kv">
       <dt>${esc(l.expected)}</dt><dd>${esc(f.expected)}</dd>
       <dt>${esc(l.actual)}</dt><dd>${esc(f.actual)}</dd>
@@ -166,6 +182,12 @@ section[hidden]{display:none}
 .kv dd{margin:0}
 .evidence-item{display:flex;gap:12px;margin:10px 0;align-items:flex-start}
 .evidence-img{max-width:280px;border:1px solid var(--border);border-radius:8px}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.comparison figure,.single-shot{margin:0}
+.comparison img,.single-shot img{max-width:100%;border:1px solid var(--border);border-radius:8px}
+.comparison figcaption,.single-shot figcaption{color:var(--muted);font-size:.8rem;margin-top:4px}
+.finding-desc{margin:12px 0}
+@media(max-width:640px){.comparison{grid-template-columns:1fr}}
 .evidence-content{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;overflow:auto;max-height:260px;font-size:.8rem}
 .timeline{margin:8px 0;padding-left:20px}
 .timeline li{margin:6px 0}

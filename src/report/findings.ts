@@ -43,6 +43,16 @@ export function makeFinding(
     state: opts.state ?? {}
   });
 
+  const description =
+    `Expected ${String(result.expected)} but found ${String(result.actual)}.` +
+    (rule ? ` Standard: ${rule.standard}.` : '') +
+    (advisory ? ' Advisory heuristic (no blocking standard).' : '');
+  const reproductionSteps = [
+    `Open ${opts.url ?? opts.pageId} at ${opts.viewport.name} ${opts.viewport.width}×${opts.viewport.height}.`,
+    selector ? `Inspect element: ${selector}.` : 'Inspect the affected area.',
+    `Compare expected (${String(result.expected)}) vs actual (${String(result.actual)}).`
+  ];
+
   return {
     id: `F-${pageSlug}-${result.checkId}-${fp}`,
     sessionId: opts.sessionId,
@@ -50,6 +60,8 @@ export function makeFinding(
     checkId: result.checkId,
     category: advisory ? 'advisory' : group,
     title: rule?.title ?? result.checkId,
+    description,
+    reproductionSteps,
     location: {
       selector: selector || undefined,
       componentKey: selector || undefined,
@@ -57,7 +69,6 @@ export function makeFinding(
       state: opts.state,
       url: opts.url
     },
-    reproductionSteps: [],
     expected: result.expected,
     actual: result.actual,
     evidence: result.evidence ?? [],

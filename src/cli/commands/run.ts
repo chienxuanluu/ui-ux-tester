@@ -16,6 +16,7 @@ import { renderMarkdown } from '../../report/render-md.js';
 import type { Page } from '../../types/domain.js';
 import type { DesignContext } from '../../design/compare.js';
 import { loadFigmaDesign } from '../../design/figma-adapter.js';
+import { makeEvidence } from '../../browser/evidence.js';
 
 function joinUrl(base: string, pagePath: string): string {
   const b = base.replace(/\/+$/, '');
@@ -109,6 +110,33 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
             sessionId: state.session.id,
             design
           });
+
+          // Capture screenshots: live page, design comparison (if provided), and per-finding crops.
+          const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
+          fs.mkdirSync(evidenceDir, { recursive: true });
+          const livePath = path.join(evidenceDir, `live-${pageId}-${viewport.name}.png`);
+          await page.screenshot({ path: livePath, fullPage: true });
+          let designPath: string | undefined;
+          if (design?.screenshotPath && fs.existsSync(design.screenshotPath)) {
+            designPath = path.join(evidenceDir, `design-${pageId}-${viewport.name}.png`);
+            fs.copyFileSync(design.screenshotPath, designPath);
+          }
+          for (const f of findings) {
+            f.evidence.push(makeEvidence('screenshot', { kind: 'live', page: pageId, viewport: viewport.name }, { viewport, path: livePath }));
+            if (designPath) {
+              f.evidence.push(makeEvidence('screenshot', { kind: 'design', page: pageId }, { viewport, path: designPath }));
+            }
+            if (f.location.selector) {
+              try {
+                const elPath = path.join(evidenceDir, `finding-${f.id}.png`);
+                await page.locator(f.location.selector).first().screenshot({ path: elPath, timeout: 5000 });
+                f.evidence.push(makeEvidence('screenshot', { kind: 'element', selector: f.location.selector }, { viewport, path: elPath }));
+              } catch {
+                // selector not capturable; keep other evidence
+              }
+            }
+          }
+
           pageMeta.status = 'completed';
           pageMeta.completedAt = new Date().toISOString();
           addPageResult(state, pageMeta, results, findings);

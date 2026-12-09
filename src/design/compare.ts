@@ -4,6 +4,8 @@ export interface DesignContext {
   fallbackUsed: boolean;
   needsReview?: boolean;
   ref?: string;
+  /** Path to a design/Figma frame screenshot for side-by-side comparison. */
+  screenshotPath?: string;
 }
 
 export const DEFAULT_TOLERANCE = { px: 2, fontSizePx: 0.5, lineHeightRatio: 0.05, colorDeltaE: 2.0 };
