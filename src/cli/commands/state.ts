@@ -2,7 +2,8 @@ import { loadState } from '../../report/state-store.js';
 import { validateStateContract } from '../../report/schema.js';
 
 export async function stateCommand(opts: Record<string, any>): Promise<number> {
-  const state = loadState(opts.session);
+  const outputRoot = opts.outputDir ?? process.cwd();
+  const state = loadState(opts.session, outputRoot);
   if (opts.validate) {
     const result = validateStateContract(state);
     if (!result.valid) {

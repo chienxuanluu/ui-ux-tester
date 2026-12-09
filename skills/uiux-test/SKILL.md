@@ -49,6 +49,10 @@ When the user provides a Figma link/frame:
 
 ## Hard rules
 
+- **Output location**: ALL session output (`output_uiux/sessions/<id>/`) MUST be written in the
+  **project where the test is run** (the target project's cwd), NOT in the plugin repo.
+  Pass `--output-dir <target-project>` if cwd is not the target project. Ensure the target project's
+  `.gitignore` contains `output_uiux/` (add it if missing) so reports do not dirty its git status.
 - Do not edit product/theme code while testing; only report.
 - Every finding needs evidence + standardRef; missing evidence → `UNKNOWN`/`NEEDS_REVIEW`.
 - No fabricated design values. No secrets in output/logs.

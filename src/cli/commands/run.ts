@@ -48,6 +48,7 @@ async function startThemeDev(environment: string): Promise<{ url: string; sub: a
 
 export async function runCommand(opts: Record<string, any>): Promise<number> {
   const cfg = parseConfig(opts);
+  const outputRoot = opts.outputDir ?? process.cwd();
 
   // FR-002: missing design source must be clarified before running.
   // The skill asks the user interactively; the CLI requires an explicit choice.
@@ -123,7 +124,7 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
     }
 
     setSessionStatus(state, failed ? 'failed' : 'completed');
-    const dir = sessionDir(state.session.id);
+    const dir = sessionDir(state.session.id, outputRoot);
     fs.mkdirSync(dir, { recursive: true });
     const htmlPath = path.join(dir, 'report.html');
     const mdPath = path.join(dir, 'report.md');
@@ -131,7 +132,7 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
     fs.writeFileSync(mdPath, renderMarkdown(state), 'utf8');
     state.report.formats = { json: 'state.json', html: 'report.html', markdown: 'report.md' };
     state.report.generatedAt = new Date().toISOString();
-    saveState(state);
+    saveState(state, outputRoot);
 
     console.log(`Session ${state.session.id}: ${state.findings.length} findings`);
     console.log(`Report: ${htmlPath}`);

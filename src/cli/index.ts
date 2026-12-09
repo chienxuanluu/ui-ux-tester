@@ -27,6 +27,7 @@ program
   .option('--max-groups-per-page <n>', 'max parallel groups per page', '2')
   .option('--max-contexts <n>', 'max browser contexts', '6')
   .option('--timeout-ms <ms>', 'page timeout', '600000')
+  .option('--output-dir <path>', 'output root (default: cwd / target project)')
   .action(async (opts) => {
     const parsed = {
       ...opts,
@@ -49,6 +50,7 @@ program
   .requiredOption('--page <pageId>')
   .option('--group <group>')
   .option('--viewport <name>', 'desktop|mobile', 'desktop')
+  .option('--output-dir <path>', 'output root (default: cwd / target project)')
   .action(async (opts) => {
     process.exitCode = await checkCommand(opts);
   });
@@ -59,6 +61,7 @@ program
   .requiredOption('--session <id>')
   .option('--findings <ids>', 'comma-separated finding IDs')
   .option('--confirm', 'confirm location_changed matches')
+  .option('--output-dir <path>', 'output root (default: cwd / target project)')
   .action(async (opts) => {
     process.exitCode = await retestCommand(opts);
   });
@@ -69,6 +72,7 @@ program
   .requiredOption('--session <id>')
   .option('--format <format>', 'html|markdown|json', 'html')
   .option('--language <lang>', 'vi|en')
+  .option('--output-dir <path>', 'output root (default: cwd / target project)')
   .action(async (opts) => {
     process.exitCode = await reportCommand(opts);
   });
@@ -77,6 +81,7 @@ program
   .command('share')
   .description('Print local report path + tunnel instructions (no external calls)')
   .requiredOption('--session <id>')
+  .option('--output-dir <path>', 'output root (default: cwd / target project)')
   .action(async (opts) => {
     process.exitCode = await shareCommand(opts);
   });
@@ -86,6 +91,7 @@ program
   .description('Inspect or validate session state')
   .requiredOption('--session <id>')
   .option('--validate')
+  .option('--output-dir <path>', 'output root (default: cwd / target project)')
   .action(async (opts) => {
     process.exitCode = await stateCommand(opts);
   });

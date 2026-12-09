@@ -7,7 +7,8 @@ import { resolveViewports } from '../../config/session-config.js';
 import type { CheckGroup } from '../../types/domain.js';
 
 export async function checkCommand(opts: Record<string, any>): Promise<number> {
-  const state = loadState(opts.session);
+  const outputRoot = opts.outputDir ?? process.cwd();
+  const state = loadState(opts.session, outputRoot);
   const catalogue = loadCatalogue();
   const pageMeta = state.session.pages.find((p) => p.id === opts.page);
   const url = pageMeta?.url ?? state.session.previewSource.url ?? state.session.previewSource.localUrl;
@@ -25,7 +26,7 @@ export async function checkCommand(opts: Record<string, any>): Promise<number> {
       sessionId: state.session.id
     });
     mergeFindings(state, findings);
-    saveState(state);
+    saveState(state, outputRoot);
     await context.close();
     console.log(`Checked ${opts.page}: ${findings.length} findings merged`);
     return 0;

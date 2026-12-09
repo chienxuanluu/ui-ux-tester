@@ -8,8 +8,9 @@ import { renderHtml } from '../../report/render-html.js';
  * MUST NOT spawn a tunnel or call external services (FR-013).
  */
 export async function shareCommand(opts: Record<string, any>): Promise<number> {
-  const state = loadState(opts.session);
-  const dir = sessionDir(state.session.id);
+  const outputRoot = opts.outputDir ?? process.cwd();
+  const state = loadState(opts.session, outputRoot);
+  const dir = sessionDir(state.session.id, outputRoot);
   const htmlPath = path.join(dir, 'report.html');
   if (!fs.existsSync(htmlPath)) {
     fs.mkdirSync(dir, { recursive: true });

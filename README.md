@@ -47,8 +47,10 @@ node dist/cli/index.js retest --session <id> [--findings id1,id2] [--confirm]
 node dist/cli/index.js state --session <id> --validate
 ```
 
-Reports and state live in `output_uiux/` (gitignored). Sharing is **local + tunnel instructions**;
-the tool does not call external services or post to ClickUp/Sheets.
+Reports and state live in `output_uiux/` **inside the target project where the test runs** (cwd),
+not the plugin repo. Use `--output-dir <path>` to override. Add `output_uiux/` to the target
+project's `.gitignore`. Sharing is **local + tunnel instructions**; the tool does not call external
+services or post to ClickUp/Sheets.
 
 ## Workflow
 

@@ -12,5 +12,7 @@ Steps:
    If no design source is provided, MUST ask whether the user has Figma (link/screenshot/manual/none) before running.
 2. Use the CLI (`uiux-test run/check/retest/report/share/state`) for deterministic work.
 3. Spawn `uiux-page-tester` subagents for parallel pages/groups within concurrency caps.
-4. Produce a living report in `output_uiux/` and share locally (no external writes).
+4. Produce a living report in `output_uiux/` **inside the target project where the test runs** (cwd),
+   not the plugin repo. Add `output_uiux/` to the target project's `.gitignore` if missing.
+   Share locally (no external writes).
 5. For retest, require tester confirmation when `location_changed` is flagged.

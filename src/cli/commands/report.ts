@@ -5,10 +5,11 @@ import { renderHtml } from '../../report/render-html.js';
 import { renderMarkdown } from '../../report/render-md.js';
 
 export async function reportCommand(opts: Record<string, any>): Promise<number> {
-  const state = loadState(opts.session);
+  const outputRoot = opts.outputDir ?? process.cwd();
+  const state = loadState(opts.session, outputRoot);
   if (opts.language) state.report.language = opts.language;
   const format = opts.format ?? 'html';
-  const dir = sessionDir(state.session.id);
+  const dir = sessionDir(state.session.id, outputRoot);
   fs.mkdirSync(dir, { recursive: true });
 
   if (format === 'json') {

@@ -10,7 +10,8 @@ import { sessionDir } from '../../report/state-store.js';
 import fs from 'node:fs';
 import path from 'node:path';
 export async function retestCommand(opts: Record<string, any>): Promise<number> {
-  const state = loadState(opts.session);
+  const outputRoot = opts.outputDir ?? process.cwd();
+  const state = loadState(opts.session, outputRoot);
   const catalogue = loadCatalogue();
   const ids: string[] | undefined = opts.findings?.split(',').map((s: string) => s.trim());
   const targets = state.findings.filter(
@@ -94,8 +95,8 @@ export async function retestCommand(opts: Record<string, any>): Promise<number> 
       results
     });
     state.report.generatedAt = new Date().toISOString();
-    saveState(state);
-    const dir = sessionDir(state.session.id);
+    saveState(state, outputRoot);
+    const dir = sessionDir(state.session.id, outputRoot);
     fs.writeFileSync(path.join(dir, 'report.html'), renderHtml(state), 'utf8');
     console.log(`Retest round ${roundId}: ${results.length} verdicts${needsConfirm ? ' (some awaiting confirm)' : ''}`);
     return 0;
