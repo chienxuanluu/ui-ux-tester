@@ -40,7 +40,10 @@ export function makeFinding(
     componentKey: selector,
     property,
     viewport: opts.viewport,
-    state: opts.state ?? {}
+    state: opts.state ?? {},
+    // Include the per-instance result id so multiple violations of the same rule
+    // on identical selectors are NOT collapsed into one finding.
+    instance: result.id
   });
 
   const description =

@@ -18,6 +18,8 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
      (a) Figma link/frame, (b) screenshot/export, (c) manual measurements, (d) none (standards-only + advisory).
      Wait for the answer before running. Do NOT silently skip design parity.
    - If preview source or pages are missing, ask as well.
+   - **Scope**: propose at least **desktop + mobile** viewports and key pages (home, collection, PDP);
+     ask the user to confirm. Do NOT silently test only one page/viewport.
    Check resource availability first:
    - Figma MCP optional → fallback screenshot/manual + `NEEDS_REVIEW`.
    - Shopify Dev MCP optional → catalogue/knowledge fallback; never block checks.
@@ -37,7 +39,8 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
 
 When the user provides a Figma link/frame:
 1. Pass it as `--figma-ref <url>` so the session records the design source.
-2. If Figma MCP is available, extract design values for the selected frame/viewport and write
+2. If Figma MCP is available, extract design values for the selected frame/viewport — **typography AND
+   spacing/color tokens, not just one value** — and write
    `output_uiux/sessions/<id>/design-context.json`:
    ```json
    { "source": "figma", "values": { "typography.body-size": "16px", "spacing.container-padding": "16px" }, "fallbackUsed": false, "ref": "<figma-url>", "screenshotPath": "<path-to-figma-frame-export.png>" }

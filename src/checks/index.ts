@@ -31,6 +31,25 @@ export async function runPageChecks(
   if (groups.includes('dom-w3c')) results.push(...(await checkDomW3c(page, pageId, catalogue, viewport)));
   if (groups.includes('a11y')) results.push(...(await checkA11y(page, pageId, catalogue, viewport)));
 
+  // Surface catalogue Phase 1 rules that were not covered (e.g. manual keyboard/focus checks)
+  // so the report shows coverage gaps instead of silently omitting them.
+  const covered = new Set(results.map((r) => r.checkId));
+  for (const rule of catalogue.rules.filter((r) => r.phase === 1 && groups.includes(r.group))) {
+    if (!covered.has(rule.id)) {
+      results.push({
+        id: `${pageId}-${rule.id}-not_run`,
+        checkId: rule.id,
+        pageId,
+        status: 'not_run',
+        expected: rule.title,
+        actual: rule.method === 'manual' ? 'manual check required' : 'not implemented',
+        evidence: [],
+        standardRef: rule.standard_url,
+        severity: rule.severity
+      });
+    }
+  }
+
   const findings: Finding[] = [];
   for (const result of results) {
     if (result.status !== 'fail') continue;

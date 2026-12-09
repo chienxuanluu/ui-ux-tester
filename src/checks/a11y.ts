@@ -15,30 +15,32 @@ export async function checkA11y(
 
   const results: CheckResult[] = [];
   for (const violation of axe.violations) {
-    const node = violation.nodes[0];
-    const selector = node?.target?.join(' ') ?? 'document';
-    results.push({
-      id: `${pageId}-a11y-${violation.id}-${results.length}`,
-      checkId: `a11y.${violation.id}`,
-      pageId,
-      status: 'fail',
-      expected: violation.help,
-      actual: violation.description,
-      evidence: [
-        makeEvidence(
-          'axe',
-          {
-            selector,
-            property: violation.id,
-            impact: violation.impact,
-            helpUrl: violation.helpUrl,
-            nodes: violation.nodes.slice(0, 3)
-          },
-          { viewport, source: 'axe-core' }
-        )
-      ],
-      standardRef: violation.helpUrl,
-      severity: violation.impact === 'critical' ? 'blocker' : 'major'
+    const nodes = violation.nodes.length ? violation.nodes : [{ target: ['document'], html: '', failureSummary: '' }];
+    nodes.forEach((node, i) => {
+      const selector = node.target?.join(' ') ?? 'document';
+      results.push({
+        id: `${pageId}-a11y-${violation.id}-${i}`,
+        checkId: `a11y.${violation.id}`,
+        pageId,
+        status: 'fail',
+        expected: violation.help,
+        actual: node.failureSummary ?? violation.description,
+        evidence: [
+          makeEvidence(
+            'axe',
+            {
+              selector,
+              property: violation.id,
+              impact: violation.impact,
+              helpUrl: violation.helpUrl,
+              node
+            },
+            { viewport, source: 'axe-core' }
+          )
+        ],
+        standardRef: violation.helpUrl,
+        severity: violation.impact === 'critical' ? 'blocker' : 'major'
+      });
     });
   }
 
