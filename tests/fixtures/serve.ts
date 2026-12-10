@@ -20,6 +20,18 @@ export interface FixtureServer {
 export async function startFixtureServer(): Promise<FixtureServer> {
   const server = http.createServer((req, res) => {
     const pathname = (req.url ?? '/').split('?')[0];
+    // /password mimics the Shopify storefront password gate; POST unlocks to home.
+    if (pathname === '/password') {
+      if (req.method === 'POST') {
+        res.writeHead(302, { Location: '/home' });
+        res.end();
+        return;
+      }
+      const html = fs.readFileSync(path.join(siteDir, 'password.html'), 'utf8');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
     // /pdp intentionally fails to exercise partial-failure handling.
     if (pathname === '/pdp') {
       res.writeHead(404, { 'Content-Type': 'text/plain' });

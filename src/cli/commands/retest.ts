@@ -1,10 +1,11 @@
 import { loadState, saveState } from '../../report/state-store.js';
 import { loadCatalogue } from '../../standards/catalogue-loader.js';
-import { launchBrowser, newPage, gotoPage } from '../../browser/playwright-manager.js';
+import { launchBrowser, newPage, gotoPage, resolveLaunchOptions } from '../../browser/playwright-manager.js';
 import { runPageChecks } from '../../checks/index.js';
 import { matchFinding } from '../../report/retest-matching.js';
 import { transition } from '../../report/state-machine.js';
 import { makeEvidence } from '../../browser/evidence.js';
+import { readStorePassword } from '../../config/theme-toml.js';
 import { renderHtml } from '../../report/render-html.js';
 import { sessionDir } from '../../report/state-store.js';
 import fs from 'node:fs';
@@ -22,7 +23,8 @@ export async function retestCommand(opts: Record<string, any>): Promise<number> 
     return 0;
   }
 
-  const browser = await launchBrowser();
+  const session = await launchBrowser(resolveLaunchOptions(opts));
+  const storePassword = readStorePassword(state.session.previewSource.environment);
   const roundId = `retest-${Date.now()}`;
   const results: any[] = [];
   let needsConfirm = false;
@@ -33,15 +35,15 @@ export async function retestCommand(opts: Record<string, any>): Promise<number> 
       const url = finding.location.url ?? pageMeta?.url;
       if (!url) continue;
       const viewport = finding.location.viewport;
-      const { context, page } = await newPage(browser, viewport);
-      await gotoPage(page, url);
+      const { page, close } = await newPage(session, viewport);
+      await gotoPage(page, url, undefined, storePassword);
       const { results: newResults, findings: newFindings } = await runPageChecks(
         page,
         finding.pageId,
         catalogue,
         { groups: [finding.checkId.split('.')[0] as any], viewport, sessionId: state.session.id }
       );
-      await context.close();
+      await close();
 
       // Move to in_retest (dev reported fixed externally).
       if (finding.status === 'open' || finding.status === 'qa_rejected') {
@@ -101,6 +103,6 @@ export async function retestCommand(opts: Record<string, any>): Promise<number> 
     console.log(`Retest round ${roundId}: ${results.length} verdicts${needsConfirm ? ' (some awaiting confirm)' : ''}`);
     return 0;
   } finally {
-    await browser.close();
+    await session.close();
   }
 }

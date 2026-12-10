@@ -20,14 +20,35 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
    - If preview source or pages are missing, ask as well.
    - **Scope**: propose at least **desktop + mobile** viewports and key pages (home, collection, PDP);
      ask the user to confirm. Do NOT silently test only one page/viewport.
+   - **Browser visibility**: ask "Bạn có muốn xem browser khi test không?" with options:
+     (a) Không — headless (mặc định, nhanh),
+     (b) Có — `--headed` (Chromium bundled),
+     (c) Có + dùng Chrome đã cài — `--headed --browser chrome`.
+     Default to headless if the user has no preference. Pass the chosen flags to `run`/`check`/`retest`.
+   - **Browser engine / profile**: ask "Dùng browser nào để test?" with options:
+     (a) Chromium bundled — mặc định, profile tạm;
+     (b) Chrome đã cài + profile của bạn — `--browser chrome --profile "<Default|Profile 1|đường dẫn>"`;
+     (c) Chrome profile tạm — `--browser chrome`.
+     If (b), ask which profile. Tell the tester to quit that Chrome profile first; Playwright needs
+     the profile lock. Use (b) when the local preview redirects to `/password` and the profile is
+     already signed into the store. A path to a dedicated directory (e.g.
+     `~/.uiux-tester/chrome-profile`) also works and avoids touching the main profile.
+   - **Preview link**: when the preview source is `--environment`, run
+     `uiux-test links --environment <name> --json` to discover the links printed by
+     `shopify theme dev`, show them to the tester (mark `local` as recommended), and ask which link
+     to test. Pass the choice as `--link <kind|number|url>` to `run`. Skip this step when the tester
+     supplied `--preview-url`. Do not silently test the `share` or `editor` link.
    Check resource availability first:
    - Figma MCP optional → fallback screenshot/manual + `NEEDS_REVIEW`.
    - Shopify Dev MCP optional → catalogue/knowledge fallback; never block checks.
    - Built-in browser primary for exploration/visual review; Playwright for automated checks;
      Claude in Chrome only as read-only fallback when built-in unavailable.
-3. **Run**: `uiux-test run --preview-url <url> --pages home,collection,pdp --groups typography,spacing,dom-w3c,a11y --language en`
+3. **Run**: `uiux-test run --preview-url <url> --pages home,collection,pdp --groups typography,spacing,dom-w3c,a11y --language en [--headed] [--browser chromium|chrome] [--profile <name|path>] [--link <kind|number|url>]`
    or `--environment <name>`. For parallel work, spawn `uiux-page-tester` subagents per page/group
    within concurrency caps (default 3 pages / 2 groups / 6 contexts).
+   Headless is the default; `--headed` opens a visible browser window for the tester to watch.
+   `--browser chrome --profile "<name>"` reuses a real Chrome profile (cookies/logins).
+   `--link` chooses which `shopify theme dev` link to test; the default is `local`.
 4. **Merge** partial results into `output_uiux/sessions/<id>/state.json` (CLI does this).
 5. **Report**: `uiux-test report --session <id> --format html`. Phase 2 groups are `not_run` in v1.
 6. **Share**: `uiux-test share --session <id>` prints local path + tunnel instructions. Do NOT call
@@ -58,6 +79,14 @@ When the user provides a Figma link/frame:
   Pass `--output-dir <target-project>` if cwd is not the target project. Ensure the target project's
   `.gitignore` contains `output_uiux/` (add it if missing) so reports do not dirty its git status.
 - Do not edit product/theme code while testing; only report.
+- Always show the `uiux-test links` output and let the tester choose the preview link. Recommend
+  `local`; never silently switch to `share` or `editor`.
+- Ask about browser visibility once before the first run; never silently switch to `--headed`.
+  Headed mode opens a real window and is heavier when several pages run in parallel.
+- If the preview redirects to `/password`, the CLI fills the storefront password from
+  `shopify.theme.toml` in memory. If no password is configured, stop and ask the tester to use a
+  logged-in Chrome profile (`--browser chrome --profile "<name>"`) or a password-free preview URL.
+  Never test the password page as the homepage and never print the password.
 - Every finding needs evidence + standardRef; missing evidence → `UNKNOWN`/`NEEDS_REVIEW`.
 - No fabricated design values. No secrets in output/logs.
 - All browser fallbacks are read-only; external writes require explicit approval.

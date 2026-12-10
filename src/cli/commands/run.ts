@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { execa } from 'execa';
 import { parseConfig, resolveViewports } from '../../config/session-config.js';
+import { readStorePassword } from '../../config/theme-toml.js';
 import { loadCatalogue } from '../../standards/catalogue-loader.js';
-import { launchBrowser, newPage, gotoPage } from '../../browser/playwright-manager.js';
+import { launchBrowser, newPage, gotoPage, resolveLaunchOptions } from '../../browser/playwright-manager.js';
+import { startThemeDev, formatThemeDevLinks } from '../../browser/theme-dev.js';
 import { runPageChecks } from '../../checks/index.js';
 import {
   createSessionState,
@@ -24,32 +25,14 @@ function joinUrl(base: string, pagePath: string): string {
   return b + p;
 }
 
-async function startThemeDev(environment: string): Promise<{ url: string; sub: any }> {
-  const sub = execa('shopify', ['theme', 'dev', '--environment', environment], {
-    all: true,
-    buffer: false,
-    reject: false
-  });
-  const url = await new Promise<string>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('shopify theme dev timeout')), 90000);
-    sub.all?.on('data', (chunk: Buffer) => {
-      const m = String(chunk).match(/http:\/\/127\.0\.0\.1:\d+/);
-      if (m) {
-        clearTimeout(timer);
-        resolve(m[0]);
-      }
-    });
-    sub.catch((err: Error) => {
-      clearTimeout(timer);
-      reject(err);
-    });
-  });
-  return { url, sub };
-}
-
 export async function runCommand(opts: Record<string, any>): Promise<number> {
   const cfg = parseConfig(opts);
   const outputRoot = opts.outputDir ?? process.cwd();
+
+  if (opts.link && !cfg.environment) {
+    console.error('--link requires --environment <name>; pass --preview-url to test an explicit URL.');
+    return 2;
+  }
 
   // FR-002: missing design source must be clarified before running.
   // The skill asks the user interactively; the CLI requires an explicit choice.
@@ -65,10 +48,15 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
 
   let previewUrl = cfg.previewUrl ?? '';
   let themeSub: any = null;
+  let storePassword: string | undefined;
   if (cfg.environment) {
-    const started = await startThemeDev(cfg.environment);
-    previewUrl = started.url;
+    storePassword = readStorePassword(cfg.environment);
+    const started = await startThemeDev(cfg.environment, { link: opts.link });
+    previewUrl = started.selected.url;
     themeSub = started.sub;
+    console.log('Preview links:');
+    console.log(formatThemeDevLinks(started.links));
+    console.log(`Using: [${started.selected.kind}] ${started.selected.url}`);
   }
 
   const state = createSessionState(cfg, previewUrl);
@@ -91,7 +79,7 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
   setSessionStatus(state, 'running');
   const catalogue = loadCatalogue();
   const viewports = resolveViewports(cfg.viewports);
-  const browser = await launchBrowser();
+  const session = await launchBrowser(resolveLaunchOptions(opts));
   let failed = false;
 
   try {
@@ -102,8 +90,8 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
         const startedAt = new Date().toISOString();
         const pageMeta: Page = { id: pageId, url, viewport, status: 'running', startedAt };
         try {
-          const { context, page } = await newPage(browser, viewport);
-          await gotoPage(page, url, cfg.timeoutMs);
+          const { page, close } = await newPage(session, viewport);
+          await gotoPage(page, url, cfg.timeoutMs, storePassword);
           const { results, findings } = await runPageChecks(page, pageId, catalogue, {
             groups: cfg.groups,
             viewport,
@@ -140,7 +128,7 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
           pageMeta.status = 'completed';
           pageMeta.completedAt = new Date().toISOString();
           addPageResult(state, pageMeta, results, findings);
-          await context.close();
+          await close();
         } catch (err) {
           failed = true;
           pageMeta.status = 'failed';
@@ -166,7 +154,10 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
     console.log(`Report: ${htmlPath}`);
     return failed ? 3 : 0;
   } finally {
-    await browser.close();
-    if (themeSub) themeSub.kill();
+    await session.close();
+    if (themeSub) {
+      themeSub.kill();
+      await themeSub.catch(() => undefined);
+    }
   }
 }

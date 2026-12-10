@@ -12,17 +12,30 @@ Create a session and execute selected pages/check groups.
 uiux-test run \
   --preview-url <url> | --environment <name> \
   --pages <home,collection,pdp,...> \
+  [--link local|share|editor|gift-cards|1..n|url] \
   [--groups typography,spacing,dom-w3c,a11y] \
   [--viewports desktop,mobile] \
   [--language vi|en] \
   [--figma-ref <file/frame>] \
   [--max-pages 3] [--max-groups-per-page 2] [--max-contexts 6] \
   [--timeout-ms 600000] \
+  [--headed] [--browser chromium|chrome] [--profile <name|path>] \
   [--config <path>]
 ```
 
 - Requires either `--preview-url` or `--environment`. Missing input → exit 2 with a question payload.
 - `--environment` reads `shopify.theme.toml`, starts `shopify theme dev`, and uses the local URL.
+- `--link` selects which `shopify theme dev` link to test: `local` (default), `share`, `editor`,
+  `gift-cards`, a 1-based index, or the exact URL. `local` is recommended for automated QA.
+- Browser is headless Chromium by default. `--headed` opens a visible window so the tester can watch;
+  `--browser chrome` uses installed Chrome. `--profile "<name>"` reuses a real Chrome profile
+  (cookies/logins), which also avoids `/password` redirects on password-protected stores.
+- `--profile` accepts `Default`, `Profile N`, or a directory path; it implies `--browser chrome`
+  unless `--browser chromium` is given. The browser must not already be running with that profile.
+- With `--environment`, the storefront password from `shopify.theme.toml` is used in memory to pass
+  a `/password` gate. It is never logged or persisted. Without a password, `/password` redirects are
+  rejected with an actionable error; the password page is never treated as the page under test.
+- Use `--pages /` for the homepage; `--pages home` maps to `/home`.
 - Writes `output_uiux/sessions/<id>/state.json`, partial results, and evidence.
 - Exit 0 when all selected pages complete; exit 3 when some pages fail but session state is saved.
 
@@ -30,7 +43,7 @@ uiux-test run \
 Run one page or one check group inside an existing session (used by subagents).
 
 ```
-uiux-test check --session <id> --page <pageId> [--group <group>] [--viewport <name>]
+uiux-test check --session <id> --page <pageId> [--group <group>] [--viewport <name>] [--headed] [--browser chromium|chrome] [--profile <name|path>]
 ```
 
 - Writes a partial result file; orchestrator merges it into session state.
@@ -40,7 +53,7 @@ uiux-test check --session <id> --page <pageId> [--group <group>] [--viewport <na
 Re-run findings after dev reports fixes.
 
 ```
-uiux-test retest --session <id> [--findings <id,id,...>]
+uiux-test retest --session <id> [--findings <id,id,...>] [--headed] [--browser chromium|chrome] [--profile <name|path>]
 ```
 
 - Recomputes evidence, matches stable finding IDs, appends history.
@@ -48,6 +61,19 @@ uiux-test retest --session <id> [--findings <id,id,...>]
 - `qa_rejected` requires a reason and new evidence.
 - If a finding is marked `location_changed` (selector changed), the runner must not finalize
   `qa_done`/`qa_rejected` until the tester confirms the match.
+
+### `uiux-test links`
+Discover the preview links printed by `shopify theme dev` so the orchestrator can ask the tester
+which one to use.
+
+```
+uiux-test links --environment <name> [--json]
+```
+
+- Starts `shopify theme dev`, collects the local/share/editor/gift-card links, prints them, then
+  stops the dev server.
+- `--json` emits the link objects for the skill to render as choices.
+- Does not run checks or write session state.
 
 ### `uiux-test report`
 Render report from state.

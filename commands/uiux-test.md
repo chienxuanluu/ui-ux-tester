@@ -1,6 +1,6 @@
 ---
 description: Run UI/UX QA on a Shopify theme preview (standards checks, design parity, living report, retest).
-argument-hint: "[preview-url | --environment name] [--pages home,collection,pdp] [--language vi|en]"
+argument-hint: "[preview-url | --environment name] [--pages home,collection,pdp] [--language vi|en] [--headed] [--browser chromium|chrome] [--profile name|path] [--link local|share|...]"
 ---
 
 Invoke the `uiux-test` skill to orchestrate QA.
@@ -10,6 +10,14 @@ User input: $ARGUMENTS
 Steps:
 1. If no preview source or pages are provided, ask the user before running.
    If no design source is provided, MUST ask whether the user has Figma (link/screenshot/manual/none) before running.
+   Ask whether the tester wants to watch the browser: (a) headless default, (b) `--headed`,
+   or (c) `--headed --browser chrome`.
+   Ask which browser engine: (a) Chromium default, (b) Chrome with a real profile
+   (`--browser chrome --profile "<name>"`), or (c) Chrome temporary profile (`--browser chrome`).
+   If the preview redirects to `/password`, the CLI fills the storefront password from
+   `shopify.theme.toml`; if none is configured, ask for a logged-in Chrome profile or password-free URL.
+   With `--environment`, run `uiux-test links --environment <name> --json`, show the links
+   (recommend `local`), and ask which one to test; pass `--link <kind|number|url>` to `run`.
 2. Use the CLI (`uiux-test run/check/retest/report/share/state`) for deterministic work.
 3. Spawn `uiux-page-tester` subagents for parallel pages/groups within concurrency caps.
 4. Produce a living report in `output_uiux/` **inside the target project where the test runs** (cwd),

@@ -1,28 +1,109 @@
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import type { Viewport } from '../types/domain.js';
+import { resolveProfile, type BrowserChannel } from './profile.js';
+import { isStorefrontPasswordUrl } from './theme-dev-url.js';
 
 export interface LaunchOptions {
   headless?: boolean;
-  channel?: 'chrome' | 'chromium';
+  channel?: BrowserChannel;
+  profile?: string;
 }
 
-export async function launchBrowser(opts: LaunchOptions = {}): Promise<Browser> {
-  return chromium.launch({
-    headless: opts.headless ?? true,
-    channel: opts.channel === 'chrome' ? 'chrome' : undefined
+export interface BrowserLaunchRequest {
+  headed?: boolean;
+  channel?: string;
+  profile?: string;
+}
+
+export interface BrowserSession {
+  browser: Browser;
+  persistentContext?: BrowserContext;
+  close(): Promise<void>;
+}
+
+export interface PageHandle {
+  context: BrowserContext;
+  page: Page;
+  close(): Promise<void>;
+}
+
+export type BrowserInput = Browser | BrowserSession;
+
+/** Translate CLI-facing flags into Playwright launch options. */
+export function resolveLaunchOptions(input: BrowserLaunchRequest = {}): LaunchOptions {
+  const channel = input.channel ?? 'chromium';
+  if (channel !== 'chromium' && channel !== 'chrome') {
+    throw new Error(`Unsupported browser channel "${channel}"; use chromium or chrome`);
+  }
+  if (input.profile !== undefined && input.profile.trim() === '') {
+    throw new Error('Browser profile must not be empty');
+  }
+  return {
+    headless: !input.headed,
+    channel,
+    profile: input.profile?.trim() || undefined
+  };
+}
+
+export async function launchBrowser(opts: LaunchOptions = {}): Promise<BrowserSession> {
+  const headless = opts.headless ?? true;
+  const channel = opts.channel ?? 'chromium';
+
+  if (opts.profile) {
+    const { userDataDir, profileDirectory } = resolveProfile(opts.profile, channel);
+    try {
+      const context = await chromium.launchPersistentContext(userDataDir, {
+        headless,
+        channel: channel === 'chrome' ? 'chrome' : undefined,
+        args: profileDirectory ? [`--profile-directory=${profileDirectory}`] : []
+      });
+      const browser = context.browser();
+      if (!browser) throw new Error('Persistent browser context has no browser');
+      return { browser, persistentContext: context, close: () => context.close() };
+    } catch (err) {
+      const detail = (err as Error).message;
+      const hint = /not found|not installed/i.test(detail)
+        ? 'Chrome is not installed or Playwright cannot find it.'
+        : 'Close the browser using this profile first, or use a dedicated profile directory.';
+      throw new Error(`Could not open ${channel} profile "${opts.profile}": ${hint} ${detail}`);
+    }
+  }
+
+  const browser = await chromium.launch({
+    headless,
+    channel: channel === 'chrome' ? 'chrome' : undefined
   });
+  return { browser, close: () => browser.close() };
 }
 
-export async function newPage(
-  browser: Browser,
-  viewport: Viewport
-): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({
+function toSession(input: BrowserInput): BrowserSession {
+  if ('browser' in input) return input;
+  return { browser: input, close: () => input.close() };
+}
+
+export async function newPage(input: BrowserInput, viewport: Viewport): Promise<PageHandle> {
+  const session = toSession(input);
+
+  // A persistent context carries the chosen Chrome profile (cookies, logins).
+  // Reuse it and close only the page, never the shared context.
+  if (session.persistentContext) {
+    const page = await session.persistentContext.newPage();
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    return {
+      context: session.persistentContext,
+      page,
+      close: async () => {
+        await page.close();
+      }
+    };
+  }
+
+  const context = await session.browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: viewport.dpr ?? 1
   });
   const page = await context.newPage();
-  return { context, page };
+  return { context, page, close: () => context.close() };
 }
 
 /** Stabilize rendering for deterministic measurement/screenshots. */
@@ -33,10 +114,44 @@ export async function stabilizePage(page: Page): Promise<void> {
   await page.evaluate(() => (document as any).fonts?.ready);
 }
 
-export async function gotoPage(page: Page, url: string, timeoutMs = 60000): Promise<void> {
+/** Fill and submit the Shopify storefront password form, if present. */
+export async function passStorefrontPassword(page: Page, password: string): Promise<boolean> {
+  if (!isStorefrontPasswordUrl(page.url())) return false;
+  const input = page.locator('input[type="password"]').first();
+  if ((await input.count()) === 0) return false;
+
+  await input.fill(password);
+  const submit = page.locator('form button[type="submit"], form input[type="submit"]').first();
+  if ((await submit.count()) > 0) {
+    await submit.click();
+  } else {
+    await input.press('Enter');
+  }
+  await page.waitForLoadState('load');
+  return true;
+}
+
+export async function gotoPage(
+  page: Page,
+  url: string,
+  timeoutMs = 60000,
+  storePassword?: string
+): Promise<void> {
   const response = await page.goto(url, { waitUntil: 'load', timeout: timeoutMs });
   if (response && response.status() >= 400) {
     throw new Error(`HTTP ${response.status()} for ${url}`);
+  }
+  if (isStorefrontPasswordUrl(page.url())) {
+    if (storePassword) {
+      await passStorefrontPassword(page, storePassword);
+    }
+    if (isStorefrontPasswordUrl(page.url())) {
+      throw new Error(
+        'Preview redirected to /password (storefront password). Provide the storefront password ' +
+          '(shopify.theme.toml), use --browser chrome --profile "<profile>" with a Chrome profile ' +
+          'already signed into the store, or use a password-free preview URL.'
+      );
+    }
   }
   await stabilizePage(page);
 }

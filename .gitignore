@@ -13,5 +13,11 @@ build/
 coverage/
 output_uiux/
 graphify-out/cache/
+# graphify runtime caches (regenerated)
+graphify-out/.graphify_build_state.json
+graphify-out/.graphify_labels.json
+graphify-out/.graphify_labels.json.sig
+graphify-out/.graphify_labels.pending.json
+graphify-out/.graphify_partition_cache.json
 *.log
 .env*

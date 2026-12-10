@@ -35,10 +35,40 @@ node dist/cli/index.js run --preview-url http://127.0.0.1:9292 --pages home,coll
 # Or use a Shopify theme environment (shopify.theme.toml)
 node dist/cli/index.js run --environment qa --pages home,collection,pdp
 
+# With --environment, the CLI runs `shopify theme dev` and uses its local
+# http://127.0.0.1:<port> preview URL, never the password-protected
+# myshopify.com/?preview_theme_id=... link.
+
+# Discover every link theme dev prints, then choose one to test
+node dist/cli/index.js links --environment qa
+node dist/cli/index.js run --environment qa --pages / --link share
+
+# Link kinds: local (recommended), share (storefront), editor (admin),
+# gift-cards. --link also accepts a 1-based index or the exact URL.
+
 # Figma design parity: record link + provide design context JSON (from Figma MCP or manual fallback)
 node dist/cli/index.js run --preview-url http://127.0.0.1:9292 --pages home \
   --figma-ref "https://www.figma.com/design/<file>/<frame>" \
   --design-context output_uiux/sessions/<id>/design-context.json
+
+# Watch the browser while it tests (headless by default)
+node dist/cli/index.js run --environment qa --pages / --headed
+node dist/cli/index.js run --environment qa --pages / --headed --browser chrome
+
+# Reuse your logged-in Chrome profile (fixes /password redirects)
+node dist/cli/index.js run --environment qa --pages / --browser chrome --profile "Profile 1" --headed
+
+# Or a dedicated persistent Chrome profile directory
+node dist/cli/index.js run --environment qa --pages / --browser chrome \
+  --profile ~/.uiux-tester/chrome-profile --headed
+```
+
+`--profile` accepts a Chrome profile name (`Default`, `Profile 1`, …) or a path; it implies
+`--browser chrome` unless `--browser chromium` is given. For a named profile, quit Chrome first so
+Playwright can lock the profile. With `--environment`, the storefront password from
+`shopify.theme.toml` is used in memory to pass a `/password` gate; it is never logged or written to
+`output_uiux/`. If no password is available, the CLI stops with guidance instead of testing the
+password page.
 
 # Report / share / retest
 node dist/cli/index.js report --session <id> --format html

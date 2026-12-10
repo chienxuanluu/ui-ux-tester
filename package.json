@@ -1,6 +1,6 @@
 {
   "name": "ui-ux-tester",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Claude Code plugin + CLI for UI/UX QA of Shopify theme previews",
   "type": "module",
   "bin": {

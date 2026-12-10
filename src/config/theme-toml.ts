@@ -31,3 +31,17 @@ export function readThemeEnvironment(
 export function redactEnvironment(env: ThemeEnvironment): Record<string, unknown> {
   return { store: env.store, theme: env.theme, password: env.password ? '[REDACTED]' : undefined };
 }
+
+/**
+ * Read the storefront password for a session environment.
+ * Missing file/environment or a password-less env yields undefined; the password
+ * is only used in memory to pass the storefront gate and is never persisted.
+ */
+export function readStorePassword(environment?: string, filePath?: string): string | undefined {
+  if (!environment) return undefined;
+  try {
+    return readThemeEnvironment(environment, filePath).password;
+  } catch {
+    return undefined;
+  }
+}
