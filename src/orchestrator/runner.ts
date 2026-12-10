@@ -30,8 +30,11 @@ export async function runPagesParallel(
   const caps = resolveConcurrency({ maxPages: opts.maxPages, maxContexts: opts.maxContexts });
   return mapWithConcurrency(tasks, caps.maxPages, async (task) => {
     const start = Date.now();
+    let closePage: (() => Promise<void>) | undefined;
     try {
-      const { page, close } = await newPage(browser, task.viewport);
+      const handle = await newPage(browser, task.viewport);
+      closePage = handle.close;
+      const page = handle.page;
       await gotoPage(page, task.url, opts.timeoutMs ?? 60000);
       const { findings } = await runPageChecks(page, task.id, catalogue, {
         groups: task.groups,
@@ -39,10 +42,11 @@ export async function runPagesParallel(
         sessionId: opts.sessionId,
         design: opts.design
       });
-      await close();
       return { pageId: task.id, url: task.url, status: 'completed' as const, findings, durationMs: Date.now() - start };
     } catch (err) {
       return { pageId: task.id, url: task.url, status: 'failed' as const, findings: [], error: (err as Error).message, durationMs: Date.now() - start };
+    } finally {
+      await closePage?.().catch(() => undefined);
     }
   });
 }

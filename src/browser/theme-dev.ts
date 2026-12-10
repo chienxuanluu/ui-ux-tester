@@ -96,6 +96,12 @@ export async function startThemeDev(
     });
   });
 
-  const selected = resolveThemeDevLink(links, opts.link);
-  return { links, selected, sub };
+  try {
+    const selected = resolveThemeDevLink(links, opts.link);
+    return { links, selected, sub };
+  } catch (err) {
+    sub.kill();
+    await sub.catch(() => undefined);
+    throw err;
+  }
 }

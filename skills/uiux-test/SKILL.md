@@ -15,6 +15,8 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
 2. **Preflight the codebase and inputs** before choosing browser/link:
    - Run `uiux-test preflight --theme-dir . --pages <pages> --viewports <viewports> [--environment <name>|--preview-url <url>] [--figma-ref <ref>] [--design-context <path>] --json`.
    - Show the template → sections → settings/blocks mapping and every missing input.
+   - Show the machine recommendation (`--max-pages`, `--max-groups-per-page`, `--max-contexts`) and
+     use it as the default for `run` unless the tester overrides it.
    - If `mobile` is selected but there is no mobile frame/screenshot/values, ask for it or get
      explicit approval to run standards-only. Do NOT silently test mobile without a mobile design.
    - If typography values are missing, ask for the Figma typography tokens (font family, size,
@@ -94,6 +96,8 @@ When the user provides a Figma link/frame:
   tester approval to run standards-only. Never silently judge mobile against desktop-only design.
 - Use the preflight mapping to scope checks to the sections/blocks that actually render; if a
   section or block is not rendered, report that instead of inventing a finding.
+- Use the preflight machine recommendation as the concurrency budget unless the tester explicitly
+  asks for a different one. Do not raise `--max-pages`/`--max-contexts` on a low-memory machine.
 - Always show the `uiux-test links` output and let the tester choose the preview link. Recommend
   `local`; never silently switch to `share` or `editor`.
 - Ask about browser visibility once before the first run; never silently switch to `--headed`.

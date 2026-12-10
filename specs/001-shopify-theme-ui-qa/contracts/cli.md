@@ -76,6 +76,8 @@ uiux-test preflight --theme-dir <path> --page home [--pages home,collection] \
 - Reports missing preview/pages/viewports, missing design source, missing mobile design evidence,
   missing typography values, and a missing storefront password.
 - Writes `output_uiux/preflight.json`; exit 2 when required input is missing.
+- Includes a machine-aware recommendation (`maxPages`, `maxGroupsPerPage`, `maxContexts`, headless)
+  based on CPU cores and available memory; the skill uses it as the default run budget.
 - Mobile viewport requires mobile design evidence or an explicit standards-only decision.
 
 ### `uiux-test links`

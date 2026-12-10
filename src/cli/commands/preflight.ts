@@ -7,6 +7,12 @@ import {
   type PreflightResult
 } from '../../preflight/input-check.js';
 import { readThemeEnvironment } from '../../config/theme-toml.js';
+import {
+  machineProfile,
+  recommendTestConfig,
+  type MachineProfile,
+  type TestRecommendation
+} from '../../preflight/machine-profile.js';
 
 export interface PagePreflight {
   page: string;
@@ -18,6 +24,8 @@ export interface PreflightReport {
   themeDir: string;
   preview: { kind: 'url' | 'environment'; value?: string };
   pages: PagePreflight[];
+  machine: MachineProfile;
+  recommendation: TestRecommendation;
   ready: boolean;
 }
 
@@ -112,6 +120,8 @@ export async function preflightCommand(opts: Record<string, any>): Promise<numbe
       ? { kind: 'environment', value: opts.environment }
       : { kind: 'url', value: opts.previewUrl },
     pages: pageReports,
+    machine: machineProfile(),
+    recommendation: recommendTestConfig(),
     ready: pageReports.every((p) => p.result.ready)
   };
 
@@ -127,6 +137,13 @@ export async function preflightCommand(opts: Record<string, any>): Promise<numbe
       `Preview: ${report.preview.kind}${report.preview.value ? ` (${report.preview.value})` : ''}`
     );
     console.log(`Viewports: ${viewports.join(', ')}`);
+    console.log(
+      `Machine: ${report.machine.cpuCores} cores · ${report.machine.totalMemGB}GB RAM (${report.machine.freeMemGB}GB free)`
+    );
+    console.log(
+      `Recommended: --max-pages ${report.recommendation.maxPages} --max-groups-per-page ${report.recommendation.maxGroupsPerPage} --max-contexts ${report.recommendation.maxContexts}${report.recommendation.headless ? ' · headless' : ''}`
+    );
+    console.log(`  ${report.recommendation.reason}`);
     for (const page of pageReports) {
       console.log(`\nPage ${page.page}:`);
       for (const line of formatMap(page.map)) console.log(line);

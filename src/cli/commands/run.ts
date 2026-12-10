@@ -6,6 +6,7 @@ import { loadCatalogue } from '../../standards/catalogue-loader.js';
 import { launchBrowser, newPage, gotoPage, resolveLaunchOptions } from '../../browser/playwright-manager.js';
 import { startThemeDev, formatThemeDevLinks } from '../../browser/theme-dev.js';
 import { runPageChecks } from '../../checks/index.js';
+import { resolveConcurrency, mapWithConcurrency } from '../../orchestrator/concurrency.js';
 import {
   createSessionState,
   setSessionStatus,
@@ -14,7 +15,7 @@ import {
 import { saveState, sessionDir } from '../../report/state-store.js';
 import { renderHtml } from '../../report/render-html.js';
 import { renderMarkdown } from '../../report/render-md.js';
-import type { Page } from '../../types/domain.js';
+import type { CheckResult, Finding, Page, Viewport } from '../../types/domain.js';
 import type { DesignContext } from '../../design/compare.js';
 import { loadFigmaDesign } from '../../design/figma-adapter.js';
 import { makeEvidence } from '../../browser/evidence.js';
@@ -50,89 +51,137 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
   let previewUrl = cfg.previewUrl ?? '';
   let themeSub: any = null;
   let storePassword: string | undefined;
-  if (cfg.environment) {
-    storePassword = readStorePassword(cfg.environment);
-    const started = await startThemeDev(cfg.environment, { link: opts.link });
-    previewUrl = started.selected.url;
-    themeSub = started.sub;
-    console.log('Preview links:');
-    console.log(formatThemeDevLinks(started.links));
-    console.log(`Using: [${started.selected.kind}] ${started.selected.url}`);
-  }
-
-  const state = createSessionState(cfg, previewUrl);
-
-  // Design context: explicit JSON file wins; otherwise try Figma adapter (fallback when no MCP client).
+  let state!: ReturnType<typeof createSessionState>;
   let design: DesignContext | undefined;
-  if (opts.designContext) {
-    design = JSON.parse(fs.readFileSync(opts.designContext, 'utf8')) as DesignContext;
-  } else if (cfg.figmaRef) {
-    design = await loadFigmaDesign(cfg.figmaRef);
-  }
-  if (design) {
-    state.session.designSource = {
-      kind: design.source === 'figma' ? 'figma' : design.source === 'screenshot' ? 'screenshot' : design.source === 'manual' ? 'manual' : 'none',
-      ref: cfg.figmaRef ?? design.ref,
-      fallbackUsed: design.fallbackUsed
-    };
-  }
+  let catalogue!: ReturnType<typeof loadCatalogue>;
+  let viewports!: ReturnType<typeof resolveViewports>;
+  let session!: Awaited<ReturnType<typeof launchBrowser>>;
 
-  setSessionStatus(state, 'running');
-  const catalogue = loadCatalogue();
-  const viewports = resolveViewports(cfg.viewports);
-  const session = await launchBrowser(resolveLaunchOptions(opts));
+  // Anything that starts a child process/browser lives inside this setup try so a
+  // later validation or launch error cannot leave `shopify theme dev` running.
+  try {
+    if (cfg.environment) {
+      storePassword = readStorePassword(cfg.environment);
+      const started = await startThemeDev(cfg.environment, { link: opts.link });
+      previewUrl = started.selected.url;
+      themeSub = started.sub;
+      console.log('Preview links:');
+      console.log(formatThemeDevLinks(started.links));
+      console.log(`Using: [${started.selected.kind}] ${started.selected.url}`);
+    }
+
+    state = createSessionState(cfg, previewUrl);
+
+    // Design context: explicit JSON file wins; otherwise try Figma adapter (fallback when no MCP client).
+    if (opts.designContext) {
+      design = JSON.parse(fs.readFileSync(opts.designContext, 'utf8')) as DesignContext;
+    } else if (cfg.figmaRef) {
+      design = await loadFigmaDesign(cfg.figmaRef);
+    }
+    if (design) {
+      state.session.designSource = {
+        kind: design.source === 'figma' ? 'figma' : design.source === 'screenshot' ? 'screenshot' : design.source === 'manual' ? 'manual' : 'none',
+        ref: cfg.figmaRef ?? design.ref,
+        fallbackUsed: design.fallbackUsed
+      };
+    }
+
+    setSessionStatus(state, 'running');
+    catalogue = loadCatalogue();
+    viewports = resolveViewports(cfg.viewports);
+    session = await launchBrowser(resolveLaunchOptions(opts));
+  } catch (err) {
+    if (themeSub) {
+      themeSub.kill();
+      await themeSub.catch(() => undefined);
+    }
+    throw err;
+  }
   let failed = false;
 
   try {
+    // One task per page × viewport. Concurrency is bounded by both maxPages and
+    // maxContexts so a large --max-pages value cannot exceed the browser budget.
+    const tasks: Array<{ pageId: string; url: string; viewport: Viewport }> = [];
     for (const pagePath of cfg.pages) {
       const url = joinUrl(previewUrl, pagePath);
       const pageId = pagePath.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'home';
-      for (const viewport of viewports) {
-        const startedAt = new Date().toISOString();
-        const pageMeta: Page = { id: pageId, url, viewport, status: 'running', startedAt };
-        try {
-          const { page, close } = await newPage(session, viewport);
-          await gotoPage(page, url, cfg.timeoutMs, storePassword);
-          const { results, findings } = await runPageChecks(page, pageId, catalogue, {
-            groups: cfg.groups,
-            viewport,
-            sessionId: state.session.id,
-            design
-          });
+      for (const viewport of viewports) tasks.push({ pageId, url, viewport });
+    }
+    const caps = resolveConcurrency({ maxPages: cfg.maxPages, maxContexts: cfg.maxContexts });
+    const limit = Math.max(1, Math.min(caps.maxPages, caps.maxContexts));
 
-          // Capture focused evidence first (element crop + annotated context), then the
-          // page-level live/design shots that every finding references.
-          const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
-          fs.mkdirSync(evidenceDir, { recursive: true });
-          for (const f of findings) {
-            await captureFindingEvidence(page, f, { evidenceDir, viewport });
-          }
-          const livePath = path.join(evidenceDir, `live-${pageId}-${viewport.name}.png`);
-          await page.screenshot({ path: livePath, fullPage: true });
-          let designPath: string | undefined;
-          if (design?.screenshotPath && fs.existsSync(design.screenshotPath)) {
-            designPath = path.join(evidenceDir, `design-${pageId}-${viewport.name}.png`);
-            fs.copyFileSync(design.screenshotPath, designPath);
-          }
-          for (const f of findings) {
-            f.evidence.push(makeEvidence('screenshot', { kind: 'live', page: pageId, viewport: viewport.name }, { viewport, path: livePath }));
-            if (designPath) {
-              f.evidence.push(makeEvidence('screenshot', { kind: 'design', page: pageId }, { viewport, path: designPath }));
-            }
-          }
+    const pageResults = await mapWithConcurrency(tasks, limit, async (task) => {
+      const startedAt = new Date().toISOString();
+      const pageMeta: Page = {
+        id: task.pageId,
+        url: task.url,
+        viewport: task.viewport,
+        status: 'running',
+        startedAt
+      };
+      let closePage: (() => Promise<void>) | undefined;
+      try {
+        const handle = await newPage(session, task.viewport);
+        closePage = handle.close;
+        const page = handle.page;
+        await gotoPage(page, task.url, cfg.timeoutMs, storePassword);
+        const { results, findings } = await runPageChecks(page, task.pageId, catalogue, {
+          groups: cfg.groups,
+          viewport: task.viewport,
+          sessionId: state.session.id,
+          design
+        });
 
-          pageMeta.status = 'completed';
-          pageMeta.completedAt = new Date().toISOString();
-          addPageResult(state, pageMeta, results, findings);
-          await close();
-        } catch (err) {
-          failed = true;
-          pageMeta.status = 'failed';
-          pageMeta.completedAt = new Date().toISOString();
-          addPageResult(state, pageMeta, [], []);
-          console.error(`Page failed: ${url} (${viewport.name}):`, (err as Error).message);
+        // Capture focused evidence first (element crop + annotated context), then the
+        // page-level live/design shots that every finding references.
+        const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
+        fs.mkdirSync(evidenceDir, { recursive: true });
+        for (const f of findings) {
+          await captureFindingEvidence(page, f, { evidenceDir, viewport: task.viewport });
         }
+        const livePath = path.join(evidenceDir, `live-${task.pageId}-${task.viewport.name}.png`);
+        await page.screenshot({ path: livePath, fullPage: true });
+        let designPath: string | undefined;
+        if (design?.screenshotPath && fs.existsSync(design.screenshotPath)) {
+          designPath = path.join(evidenceDir, `design-${task.pageId}-${task.viewport.name}.png`);
+          fs.copyFileSync(design.screenshotPath, designPath);
+        }
+        for (const f of findings) {
+          f.evidence.push(
+            makeEvidence(
+              'screenshot',
+              { kind: 'live', page: task.pageId, viewport: task.viewport.name },
+              { viewport: task.viewport, path: livePath }
+            )
+          );
+          if (designPath) {
+            f.evidence.push(
+              makeEvidence('screenshot', { kind: 'design', page: task.pageId }, { viewport: task.viewport, path: designPath })
+            );
+          }
+        }
+
+        pageMeta.status = 'completed';
+        pageMeta.completedAt = new Date().toISOString();
+        return { pageMeta, results, findings } as {
+          pageMeta: Page;
+          results: CheckResult[];
+          findings: Finding[];
+        };
+      } catch (err) {
+        pageMeta.status = 'failed';
+        pageMeta.completedAt = new Date().toISOString();
+        console.error(`Page failed: ${task.url} (${task.viewport.name}):`, (err as Error).message);
+        return { pageMeta, results: [] as CheckResult[], findings: [] as Finding[] };
+      } finally {
+        await closePage?.().catch(() => undefined);
       }
+    });
+
+    for (const result of pageResults) {
+      if (result.pageMeta.status === 'failed') failed = true;
+      addPageResult(state, result.pageMeta, result.results, result.findings);
     }
 
     setSessionStatus(state, failed ? 'failed' : 'completed');
@@ -150,10 +199,13 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
     console.log(`Report: ${htmlPath}`);
     return failed ? 3 : 0;
   } finally {
-    await session.close();
-    if (themeSub) {
-      themeSub.kill();
-      await themeSub.catch(() => undefined);
+    try {
+      await session.close();
+    } finally {
+      if (themeSub) {
+        themeSub.kill();
+        await themeSub.catch(() => undefined);
+      }
     }
   }
 }

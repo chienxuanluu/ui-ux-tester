@@ -11,6 +11,8 @@ Steps:
 1. Run preflight before choosing browser/link:
    `uiux-test preflight --theme-dir . --pages <pages> --viewports <viewports> [--environment <name>|--preview-url <url>] [--figma-ref <ref>] [--design-context <path>] --json`
    Show the template → sections → settings/blocks mapping and all missing inputs.
+   Show the machine recommendation (`--max-pages`, `--max-groups-per-page`, `--max-contexts`) and
+   use it for the run unless the tester overrides it.
    Do not proceed while preflight has errors. If mobile is selected without mobile design evidence,
    ask for a mobile frame/screenshot/measurements or explicit standards-only approval.
 2. If no preview source or pages are provided, ask the user before running.
