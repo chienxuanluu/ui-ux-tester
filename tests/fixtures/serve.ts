@@ -21,7 +21,7 @@ export async function startFixtureServer(): Promise<FixtureServer> {
   const server = http.createServer((req, res) => {
     const pathname = (req.url ?? '/').split('?')[0];
     // /password mimics the Shopify storefront password gate; POST unlocks to home.
-    if (pathname === '/password') {
+    if (pathname === '/password' || pathname === '/gate') {
       if (req.method === 'POST') {
         res.writeHead(302, { Location: '/home' });
         res.end();

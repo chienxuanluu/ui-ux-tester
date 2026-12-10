@@ -53,6 +53,7 @@ export interface CheckResult {
   checkId: string;
   pageId: string;
   status: CheckStatus;
+  title?: string;
   expected?: unknown;
   actual?: unknown;
   evidence?: Evidence[];

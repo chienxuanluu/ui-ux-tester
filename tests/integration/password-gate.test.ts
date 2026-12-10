@@ -26,7 +26,9 @@ describe('storefront password gate', () => {
 
   it('fails with actionable guidance when no password is available', async () => {
     const page = await browser.newPage();
-    await expect(gotoPage(page, server.url + '/password', 30000)).rejects.toThrow(/\/password/);
+    await expect(gotoPage(page, server.url + '/password', 30000)).rejects.toThrow(
+      /password gate|storefront password/i
+    );
     await page.close();
   });
 });

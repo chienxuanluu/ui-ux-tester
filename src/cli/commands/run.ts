@@ -18,6 +18,7 @@ import type { Page } from '../../types/domain.js';
 import type { DesignContext } from '../../design/compare.js';
 import { loadFigmaDesign } from '../../design/figma-adapter.js';
 import { makeEvidence } from '../../browser/evidence.js';
+import { captureFindingEvidence } from '../../browser/evidence-capture.js';
 
 function joinUrl(base: string, pagePath: string): string {
   const b = base.replace(/\/+$/, '');
@@ -99,9 +100,13 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
             design
           });
 
-          // Capture screenshots: live page, design comparison (if provided), and per-finding crops.
+          // Capture focused evidence first (element crop + annotated context), then the
+          // page-level live/design shots that every finding references.
           const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
           fs.mkdirSync(evidenceDir, { recursive: true });
+          for (const f of findings) {
+            await captureFindingEvidence(page, f, { evidenceDir, viewport });
+          }
           const livePath = path.join(evidenceDir, `live-${pageId}-${viewport.name}.png`);
           await page.screenshot({ path: livePath, fullPage: true });
           let designPath: string | undefined;
@@ -113,15 +118,6 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
             f.evidence.push(makeEvidence('screenshot', { kind: 'live', page: pageId, viewport: viewport.name }, { viewport, path: livePath }));
             if (designPath) {
               f.evidence.push(makeEvidence('screenshot', { kind: 'design', page: pageId }, { viewport, path: designPath }));
-            }
-            if (f.location.selector) {
-              try {
-                const elPath = path.join(evidenceDir, `finding-${f.id}.png`);
-                await page.locator(f.location.selector).first().screenshot({ path: elPath, timeout: 5000 });
-                f.evidence.push(makeEvidence('screenshot', { kind: 'element', selector: f.location.selector }, { viewport, path: elPath }));
-              } catch {
-                // selector not capturable; keep other evidence
-              }
             }
           }
 

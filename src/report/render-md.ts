@@ -58,7 +58,7 @@ export function renderMarkdown(state: SessionState): string {
   lines.push(`| ${l.page} | ${l.status} | ${l.viewport} | ${l.url} | ${l.findingsCount} |`);
   lines.push('|---|---|---|---|---|');
   for (const p of state.session.pages) {
-    lines.push(`| ${p.id} | ${p.status} | ${p.viewport.name} ${p.viewport.width}×${p.viewport.height} | ${p.url} | ${state.findings.filter((f) => f.pageId === p.id).length} |`);
+    lines.push(`| ${p.id} | ${p.status} | ${p.viewport.name} ${p.viewport.width}×${p.viewport.height} | ${p.url} | ${state.findings.filter((f) => f.pageId === p.id && f.location.viewport.name === p.viewport.name).length} |`);
   }
   lines.push('');
   lines.push(`<a id="retest"></a>`);

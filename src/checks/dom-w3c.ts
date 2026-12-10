@@ -9,13 +9,72 @@ export async function checkDomW3c(
   viewport: Viewport
 ): Promise<CheckResult[]> {
   const audits = await page.evaluate(() => {
-    const out: { checkId: string; selector: string; snippet: string }[] = [];
-    const push = (checkId: string, el: Element) => {
-      out.push({
+    interface Audit {
+      checkId: string;
+      selector: string;
+      componentKey: string;
+      snippet: string;
+      href?: string;
+      src?: string;
+      text?: string;
+    }
+
+    const out: Audit[] = [];
+    const escape = (value: string): string =>
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(value)
+        : value.replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+
+    const uniqueSelector = (el: Element): string => {
+      if (el.id) return `#${escape(el.id)}`;
+      const parts: string[] = [];
+      let node: Element | null = el;
+      while (node && node.nodeType === 1 && parts.length < 5) {
+        const tag = node.tagName.toLowerCase();
+        let part = tag;
+        if (node.classList.length) {
+          part += Array.from(node.classList)
+            .slice(0, 4)
+            .map((c) => `.${escape(c)}`)
+            .join('');
+        }
+        const parent: Element | null = node.parentElement;
+        if (parent) {
+          const siblings = Array.from(parent.children).filter((c: Element) => c.tagName === node!.tagName);
+          if (siblings.length > 1) part += `:nth-of-type(${siblings.indexOf(node) + 1})`;
+        }
+        parts.unshift(part);
+        node = parent;
+      }
+      return parts.join(' > ');
+    };
+
+    const componentKey = (el: Element): string => {
+      let node: Element | null = el;
+      while (node) {
+        if (node.id && node.id.startsWith('shopify-section-')) return `#${node.id}`;
+        const cls = Array.from(node.classList).find((c) =>
+          /(section|collection|card|header|footer|slider|carousel|testimonial|product|banner|menu|drawer|modal)/i.test(
+            c
+          )
+        );
+        if (cls) return `.${cls}`;
+        node = node.parentElement;
+      }
+      return el.tagName.toLowerCase();
+    };
+
+    const push = (checkId: string, el: Element): void => {
+      const audit: Audit = {
         checkId,
-        selector: el.tagName.toLowerCase() + (el.id ? `#${el.id}` : ''),
-        snippet: el.outerHTML.slice(0, 200)
-      });
+        selector: uniqueSelector(el),
+        componentKey: componentKey(el),
+        snippet: el.outerHTML.slice(0, 300)
+      };
+      if (el instanceof HTMLAnchorElement) audit.href = el.getAttribute('href') ?? '';
+      if (el instanceof HTMLImageElement) audit.src = el.getAttribute('src') ?? '';
+      audit.text = (el.textContent ?? '').trim().slice(0, 80);
+      out.push(audit);
     };
 
     document.querySelectorAll('a[href=""]').forEach((el) => push('dom-w3c.empty-href', el));
@@ -85,7 +144,16 @@ export async function checkDomW3c(
         evidence: [
           makeEvidence(
             'dom',
-            { selector: hit.selector, property: rule.id, snippet: hit.snippet, htmlValidateErrors: htmlValidateErrors.length },
+            {
+              selector: hit.selector,
+              componentKey: hit.componentKey,
+              property: rule.id,
+              snippet: hit.snippet,
+              href: hit.href,
+              src: hit.src,
+              text: hit.text,
+              htmlValidateErrors: htmlValidateErrors.length
+            },
             { viewport }
           )
         ],

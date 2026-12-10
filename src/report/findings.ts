@@ -30,6 +30,8 @@ export function makeFinding(
   const now = new Date().toISOString();
   const evidenceContent = (result.evidence?.[0]?.content ?? {}) as Record<string, unknown>;
   const selector = typeof evidenceContent.selector === 'string' ? evidenceContent.selector : '';
+  const componentKey =
+    typeof evidenceContent.componentKey === 'string' ? evidenceContent.componentKey : selector;
   const property = typeof evidenceContent.property === 'string' ? evidenceContent.property : '';
   const group = result.checkId.split('.')[0] as CheckGroup;
   const advisory = rule?.advisory === true;
@@ -37,13 +39,10 @@ export function makeFinding(
   const pageSlug = slugify(opts.pageId);
   const fp = fingerprint({
     selector,
-    componentKey: selector,
+    componentKey,
     property,
     viewport: opts.viewport,
-    state: opts.state ?? {},
-    // Include the per-instance result id so multiple violations of the same rule
-    // on identical selectors are NOT collapsed into one finding.
-    instance: result.id
+    state: opts.state ?? {}
   });
 
   const description =
@@ -62,12 +61,12 @@ export function makeFinding(
     pageId: opts.pageId,
     checkId: result.checkId,
     category: advisory ? 'advisory' : group,
-    title: rule?.title ?? result.checkId,
+    title: rule?.title ?? result.title ?? result.checkId,
     description,
     reproductionSteps,
     location: {
       selector: selector || undefined,
-      componentKey: selector || undefined,
+      componentKey: componentKey || undefined,
       viewport: opts.viewport,
       state: opts.state,
       url: opts.url

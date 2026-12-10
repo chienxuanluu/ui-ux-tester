@@ -12,7 +12,16 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
 
 1. **Parse input**: design source (Figma ref / screenshot / manual / none), preview source
    (`--preview-url` or `--environment` from `shopify.theme.toml`), and pages.
-2. **Ask before running** if input is missing.
+2. **Preflight the codebase and inputs** before choosing browser/link:
+   - Run `uiux-test preflight --theme-dir . --pages <pages> --viewports <viewports> [--environment <name>|--preview-url <url>] [--figma-ref <ref>] [--design-context <path>] --json`.
+   - Show the template → sections → settings/blocks mapping and every missing input.
+   - If `mobile` is selected but there is no mobile frame/screenshot/values, ask for it or get
+     explicit approval to run standards-only. Do NOT silently test mobile without a mobile design.
+   - If typography values are missing, ask for the Figma typography tokens (font family, size,
+     line-height) or explicit standards-only approval.
+   - When `graphify-out/graph.json` exists, use the graph to trace section/snippet relationships;
+     do not read the whole codebase.
+3. **Ask before running** if input is still missing.
    - **Design source is mandatory to clarify**: if the user did not provide a Figma link/frame,
      screenshot, or manual measurements, MUST ask: "Bạn có design Figma không?" with options:
      (a) Figma link/frame, (b) screenshot/export, (c) manual measurements, (d) none (standards-only + advisory).
@@ -43,17 +52,17 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
    - Shopify Dev MCP optional → catalogue/knowledge fallback; never block checks.
    - Built-in browser primary for exploration/visual review; Playwright for automated checks;
      Claude in Chrome only as read-only fallback when built-in unavailable.
-3. **Run**: `uiux-test run --preview-url <url> --pages home,collection,pdp --groups typography,spacing,dom-w3c,a11y --language en [--headed] [--browser chromium|chrome] [--profile <name|path>] [--link <kind|number|url>]`
+4. **Run**: `uiux-test run --preview-url <url> --pages home,collection,pdp --groups typography,spacing,dom-w3c,a11y --language en [--headed] [--browser chromium|chrome] [--profile <name|path>] [--link <kind|number|url>]`
    or `--environment <name>`. For parallel work, spawn `uiux-page-tester` subagents per page/group
    within concurrency caps (default 3 pages / 2 groups / 6 contexts).
    Headless is the default; `--headed` opens a visible browser window for the tester to watch.
    `--browser chrome --profile "<name>"` reuses a real Chrome profile (cookies/logins).
    `--link` chooses which `shopify theme dev` link to test; the default is `local`.
-4. **Merge** partial results into `output_uiux/sessions/<id>/state.json` (CLI does this).
-5. **Report**: `uiux-test report --session <id> --format html`. Phase 2 groups are `not_run` in v1.
-6. **Share**: `uiux-test share --session <id>` prints local path + tunnel instructions. Do NOT call
+5. **Merge** partial results into `output_uiux/sessions/<id>/state.json` (CLI does this).
+6. **Report**: `uiux-test report --session <id> --format html`. Phase 2 groups are `not_run` in v1.
+7. **Share**: `uiux-test share --session <id>` prints local path + tunnel instructions. Do NOT call
    external services or post to ClickUp/Sheets.
-7. **Retest**: when dev reports fixes, `uiux-test retest --session <id> [--findings ids]`.
+8. **Retest**: when dev reports fixes, `uiux-test retest --session <id> [--findings ids]`.
    If `location_changed`, require tester confirmation (`--confirm`) before QA verdict.
 
 ## Figma design parity
@@ -79,6 +88,12 @@ When the user provides a Figma link/frame:
   Pass `--output-dir <target-project>` if cwd is not the target project. Ensure the target project's
   `.gitignore` contains `output_uiux/` (add it if missing) so reports do not dirty its git status.
 - Do not edit product/theme code while testing; only report.
+- Run `uiux-test preflight` before the first run and show the template → section → setting/block
+  mapping plus missing inputs. Do not start the browser until the preflight errors are resolved.
+- Mobile viewport requires mobile design evidence (frame/screenshot/measurements) or explicit
+  tester approval to run standards-only. Never silently judge mobile against desktop-only design.
+- Use the preflight mapping to scope checks to the sections/blocks that actually render; if a
+  section or block is not rendered, report that instead of inventing a finding.
 - Always show the `uiux-test links` output and let the tester choose the preview link. Recommend
   `local`; never silently switch to `share` or `editor`.
 - Ask about browser visibility once before the first run; never silently switch to `--headed`.

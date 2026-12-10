@@ -1,0 +1,23 @@
+<div class="featured-collection">
+  <h2>{{ section.settings.title }}</h2>
+  {% for block in section.blocks %}
+    {% render 'product-card', product: block.settings.product %}
+  {% endfor %}
+</div>
+{% schema %}
+{
+  "name": "Featured collection",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Title" }
+  ],
+  "blocks": [
+    {
+      "type": "product",
+      "name": "Product",
+      "settings": [
+        { "type": "product", "id": "product", "label": "Product" }
+      ]
+    }
+  ]
+}
+{% endschema %}

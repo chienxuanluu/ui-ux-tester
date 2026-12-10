@@ -62,6 +62,22 @@ uiux-test retest --session <id> [--findings <id,id,...>] [--headed] [--browser c
 - If a finding is marked `location_changed` (selector changed), the runner must not finalize
   `qa_done`/`qa_rejected` until the tester confirms the match.
 
+### `uiux-test preflight`
+Map the theme codebase and validate inputs before any browser work.
+
+```
+uiux-test preflight --theme-dir <path> --page home [--pages home,collection] \
+  [--viewports desktop,mobile] [--environment <name> | --preview-url <url>] \
+  [--figma-ref <ref>] [--design-context <path>] [--json]
+```
+
+- Maps `templates/<page>.json` → sections → settings/blocks, and reads `config/settings_schema.json`
+  for typography/color tokens. Read-only; no storefront required.
+- Reports missing preview/pages/viewports, missing design source, missing mobile design evidence,
+  missing typography values, and a missing storefront password.
+- Writes `output_uiux/preflight.json`; exit 2 when required input is missing.
+- Mobile viewport requires mobile design evidence or an explicit standards-only decision.
+
 ### `uiux-test links`
 Discover the preview links printed by `shopify theme dev` so the orchestrator can ask the tester
 which one to use.

@@ -4,6 +4,7 @@ import { makeEvidence } from '../browser/evidence.js';
 
 interface FocusInfo {
   selector: string;
+  path: string;
   outlineStyle: string;
   outlineWidth: number;
   boxShadow: string;
@@ -32,9 +33,10 @@ export async function checkKeyboardFocus(
 
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const visited: FocusInfo[] = [];
-  let prev = '';
+  let prevPath = '';
+  let repeats = 0;
   let trap = false;
-  const steps = Math.min(interactiveCount + 5, 60);
+  const steps = Math.min(Math.max(interactiveCount + 5, 10), 80);
 
   for (let i = 0; i < steps; i++) {
     await page.keyboard.press('Tab');
@@ -42,38 +44,87 @@ export async function checkKeyboardFocus(
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
       const cs = getComputedStyle(el);
-      const selector =
-        el.tagName.toLowerCase() +
-        (el.id ? `#${el.id}` : '') +
-        (el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/).join('.')}` : '');
+      const escape = (value: string): string =>
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+          ? CSS.escape(value)
+          : value.replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+      const parts: string[] = [];
+      let node: Element | null = el;
+      while (node && node.nodeType === 1 && parts.length < 5) {
+        let part = node.tagName.toLowerCase();
+        if (node.classList.length) {
+          part += Array.from(node.classList)
+            .slice(0, 3)
+            .map((c) => `.${escape(c)}`)
+            .join('');
+        }
+        const parent: Element | null = node.parentElement;
+        if (parent) {
+          const siblings = Array.from(parent.children).filter((c: Element) => c.tagName === node!.tagName);
+          if (siblings.length > 1) part += `:nth-of-type(${siblings.indexOf(node) + 1})`;
+        }
+        parts.unshift(part);
+        node = parent;
+      }
+      const path = parts.join(' > ');
       return {
-        selector,
+        selector: path,
+        path,
         outlineStyle: cs.outlineStyle,
         outlineWidth: parseFloat(cs.outlineWidth) || 0,
         boxShadow: cs.boxShadow
       };
     });
     if (!info) break;
-    if (info.selector === prev) {
+    visited.push(info);
+    if (info.path === prevPath) {
+      repeats += 1;
+    } else {
+      repeats = 0;
+      prevPath = info.path;
+    }
+    if (repeats >= 3) {
       trap = true;
       break;
     }
-    prev = info.selector;
-    visited.push(info);
   }
 
   // Keyboard operability
   if (keyboardRule) {
     const unreachable = interactiveCount > 0 && visited.length === 0;
-    const fail = trap || unreachable;
+    const insufficient = interactiveCount > 5 && visited.length < Math.min(5, interactiveCount);
+    const fail = unreachable || (trap && visited.length >= 5);
+    const status = fail ? 'fail' : trap || insufficient ? 'unknown' : 'pass';
+    const actual = unreachable
+      ? 'no focusable element reached'
+      : fail
+        ? 'keyboard focus appears trapped'
+        : trap
+          ? `possible keyboard trap after ${visited.length} steps; manual review required`
+          : insufficient
+            ? `only ${visited.length}/${interactiveCount} elements reached; manual review required`
+            : `sampled ${visited.length}/${interactiveCount} elements by Tab; no trap observed`;
     results.push({
       id: `${pageId}-a11y-keyboard`,
       checkId: 'a11y.keyboard',
       pageId,
-      status: fail ? 'fail' : 'pass',
+      status,
       expected: 'All interactive elements keyboard reachable; no trap',
-      actual: trap ? 'keyboard trap detected' : unreachable ? 'no focusable element reached' : `${visited.length}/${interactiveCount} elements reached by Tab`,
-      evidence: [makeEvidence('dom', { selector: 'document', property: 'keyboard', visited: visited.length, interactiveCount, trap }, { viewport })],
+      actual,
+      evidence: [
+        makeEvidence(
+          'dom',
+          {
+            selector: 'document',
+            property: 'keyboard',
+            visited: visited.length,
+            interactiveCount,
+            trap,
+            seenPaths: visited.slice(0, 10).map((v) => v.path)
+          },
+          { viewport }
+        )
+      ],
       standardRef: keyboardRule.standard_url,
       severity: keyboardRule.severity
     });

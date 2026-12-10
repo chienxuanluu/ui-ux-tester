@@ -8,6 +8,7 @@ import { shareCommand } from './commands/share.js';
 import { stateCommand } from './commands/state.js';
 import { retestCommand } from './commands/retest.js';
 import { linksCommand } from './commands/links.js';
+import { preflightCommand } from './commands/preflight.js';
 import { resolveBrowserChannel } from './browser-flags.js';
 
 const program = new Command();
@@ -97,6 +98,23 @@ program
   .option('--json', 'print links as JSON')
   .action(async (opts) => {
     process.exitCode = await linksCommand(opts);
+  });
+
+program
+  .command('preflight')
+  .description('Map the theme codebase and validate test inputs before running')
+  .option('--theme-dir <path>', 'theme root', '.')
+  .option('--page <page>', 'page to map', 'home')
+  .option('--pages <pages>', 'comma-separated pages')
+  .option('--viewports <viewports>', 'desktop,mobile', 'desktop,mobile')
+  .option('--preview-url <url>')
+  .option('--environment <name>')
+  .option('--figma-ref <ref>')
+  .option('--design-context <path>')
+  .option('--json', 'print the report as JSON')
+  .option('--output-dir <path>', 'output root (default: cwd)')
+  .action(async (opts) => {
+    process.exitCode = await preflightCommand(opts);
   });
 
 program

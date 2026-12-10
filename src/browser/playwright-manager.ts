@@ -114,9 +114,20 @@ export async function stabilizePage(page: Page): Promise<void> {
   await page.evaluate(() => (document as any).fonts?.ready);
 }
 
+/** True when the page is a Shopify storefront password gate served on any path. */
+export async function pageHasPasswordGate(page: Page): Promise<boolean> {
+  const input = page.locator('input[type="password"]').first();
+  if ((await input.count()) === 0) return false;
+  if (isStorefrontPasswordUrl(page.url())) return true;
+  const text = await page
+    .locator('body')
+    .innerText()
+    .catch(() => '');
+  return /password|opening soon|enter store|log in here/i.test(text);
+}
+
 /** Fill and submit the Shopify storefront password form, if present. */
 export async function passStorefrontPassword(page: Page, password: string): Promise<boolean> {
-  if (!isStorefrontPasswordUrl(page.url())) return false;
   const input = page.locator('input[type="password"]').first();
   if ((await input.count()) === 0) return false;
 
@@ -141,13 +152,13 @@ export async function gotoPage(
   if (response && response.status() >= 400) {
     throw new Error(`HTTP ${response.status()} for ${url}`);
   }
-  if (isStorefrontPasswordUrl(page.url())) {
+  if (isStorefrontPasswordUrl(page.url()) || (await pageHasPasswordGate(page))) {
     if (storePassword) {
       await passStorefrontPassword(page, storePassword);
     }
-    if (isStorefrontPasswordUrl(page.url())) {
+    if (isStorefrontPasswordUrl(page.url()) || (await pageHasPasswordGate(page))) {
       throw new Error(
-        'Preview redirected to /password (storefront password). Provide the storefront password ' +
+        'Preview is behind the storefront password gate. Provide the storefront password ' +
           '(shopify.theme.toml), use --browser chrome --profile "<profile>" with a Chrome profile ' +
           'already signed into the store, or use a password-free preview URL.'
       );

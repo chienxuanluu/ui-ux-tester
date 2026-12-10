@@ -29,6 +29,11 @@ npm install
 npx playwright install chromium
 npm run build
 
+# Preflight: map theme template -> sections/settings/blocks and check inputs
+node dist/cli/index.js preflight --theme-dir . --pages home --viewports desktop,mobile \
+  --environment qa --figma-ref "https://www.figma.com/design/<file>/<frame>" \
+  --design-context ./figma-home.json
+
 # Run QA against a preview URL (standards-only; no design parity)
 node dist/cli/index.js run --preview-url http://127.0.0.1:9292 --pages home,collection,pdp --language en --no-design
 
