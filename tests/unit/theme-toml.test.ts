@@ -26,6 +26,27 @@ describe('readStorePassword', () => {
     expect(readStorePassword('qa', file)).toBe('secret');
   });
 
+  it('prefers storefront_password over the CLI password', () => {
+    const storefrontFile = path.join(dir, 'shopify.theme.storefront.toml');
+    fs.writeFileSync(
+      storefrontFile,
+      '[environments.qa]\nstore = "s.myshopify.com"\npassword = "cli-token"\nstorefront_password = "store-pass"\n',
+      'utf8'
+    );
+    expect(readStorePassword('qa', storefrontFile)).toBe('store-pass');
+  });
+
+  it('uses SHOPIFY_STOREFRONT_PASSWORD when set', () => {
+    const previous = process.env.SHOPIFY_STOREFRONT_PASSWORD;
+    process.env.SHOPIFY_STOREFRONT_PASSWORD = 'env-pass';
+    try {
+      expect(readStorePassword('qa', file)).toBe('env-pass');
+    } finally {
+      if (previous === undefined) delete process.env.SHOPIFY_STOREFRONT_PASSWORD;
+      else process.env.SHOPIFY_STOREFRONT_PASSWORD = previous;
+    }
+  });
+
   it('returns undefined when no environment is selected', () => {
     expect(readStorePassword(undefined, file)).toBeUndefined();
   });

@@ -24,6 +24,14 @@ describe('storefront password gate', () => {
     await page.close();
   });
 
+  it('reports a rejected storefront password with actionable guidance', async () => {
+    const page = await browser.newPage();
+    await expect(gotoPage(page, server.url + '/gate-401', 30000, 'wrong')).rejects.toThrow(
+      /rejected|storefront_password|SHOPIFY_STOREFRONT_PASSWORD/i
+    );
+    await page.close();
+  });
+
   it('fails with actionable guidance when no password is available', async () => {
     const page = await browser.newPage();
     await expect(gotoPage(page, server.url + '/password', 30000)).rejects.toThrow(

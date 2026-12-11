@@ -24,7 +24,9 @@ export async function retestCommand(opts: Record<string, any>): Promise<number> 
   }
 
   const session = await launchBrowser(resolveLaunchOptions(opts));
-  const storePassword = readStorePassword(state.session.previewSource.environment);
+  const storePassword = readStorePassword(
+    opts.environment ?? state.session.previewSource.environment
+  );
   const roundId = `retest-${Date.now()}`;
   const results: any[] = [];
   let needsConfirm = false;

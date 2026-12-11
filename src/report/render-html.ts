@@ -236,6 +236,7 @@ interface DesignSectionReport {
   selector?: string;
   liveShot?: string;
   designShot?: string;
+  spacingShot?: string;
   matched: number;
   total: number;
   unknown: number;
@@ -257,6 +258,7 @@ function designParity(state: SessionState): {
       selector?: string;
       liveShot?: string;
       designShot?: string;
+      spacingShot?: string;
       results: CheckResult[];
     }
   >();
@@ -281,6 +283,7 @@ function designParity(state: SessionState): {
         const evidenceContent = (evidence.content ?? {}) as Record<string, any>;
         if (evidenceContent.kind === 'section-live' && evidence.path) bucket.liveShot = evidence.path;
         if (evidenceContent.kind === 'section-design' && evidence.path) bucket.designShot = evidence.path;
+        if (evidenceContent.kind === 'section-spacing' && evidence.path) bucket.spacingShot = evidence.path;
       }
       buckets.set(bucketKey, bucket);
     }
@@ -306,6 +309,7 @@ function designParity(state: SessionState): {
       selector: bucket.selector,
       liveShot: bucket.liveShot,
       designShot: bucket.designShot,
+      spacingShot: bucket.spacingShot,
       matched,
       total: judged.length,
       unknown,
@@ -331,6 +335,14 @@ function pathShot(filePath: string | undefined, label: string): string {
   </figure>`;
 }
 
+function diffThumb(filePath: string | undefined, label: string): string {
+  if (!filePath) return '<span class="muted">—</span>';
+  const rel = `evidence/${path.basename(filePath)}`;
+  return `<button type="button" class="shot-open diff-thumb-btn" data-full="${esc(rel)}" data-caption="${esc(label)}">
+    <img class="diff-thumb" src="${esc(rel)}" alt="${esc(label)}" loading="lazy" />
+  </button>`;
+}
+
 function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string {
   const parity = designParity(state);
   if (parity.sections.length === 0) {
@@ -340,6 +352,7 @@ function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string 
       <p class="muted">${esc(l.designHowTo)}</p>
     </div>`;
   }
+  const findingById = new Map(state.findings.map((finding) => [finding.id, finding]));
 
   const targets = Array.from(new Set(parity.sections.map((section) => section.target ?? 'All')));
   const targetBar =
@@ -360,27 +373,34 @@ function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string 
       const score = section.score === undefined ? '—' : `${section.score}%`;
       const diffs = section.diffs.length
         ? `<table class="table diff-table">
-          <thead><tr><th>${esc(l.component)}</th><th>${esc(l.expected)}</th><th>${esc(l.actual)}</th><th>Δ</th></tr></thead>
+          <thead><tr><th>${esc(l.component)}</th><th>${esc(l.expected)}</th><th>${esc(l.actual)}</th><th>Δ</th><th>${esc(l.evidence)}</th></tr></thead>
           <tbody>${section.diffs
             .map((d) => {
               const content = (d.evidence?.[0]?.content ?? {}) as Record<string, any>;
               const text = content.text ? ` "${String(content.text).slice(0, 80)}"` : '';
+              const finding = d.findingId ? findingById.get(d.findingId) : undefined;
+              const shots = finding?.evidence.filter((evidence) => evidence.type === 'screenshot') ?? [];
+              const context =
+                shots.find((evidence) => (evidence.content as Record<string, any>)?.kind === 'context') ??
+                shots.find((evidence) => (evidence.content as Record<string, any>)?.kind === 'element');
               return `<tr>
                 <td><code>${esc(content.elementLabel ?? content.element ?? '')}${esc(text)}</code><div class="muted">${esc(content.property ?? '')}</div></td>
                 <td>${esc(d.expected)}</td>
                 <td>${esc(d.actual)}</td>
                 <td>${content.delta !== undefined ? esc(content.delta) : '—'}</td>
+                <td>${diffThumb(context?.path, `${content.elementLabel ?? content.element ?? 'element'} — ${content.property ?? ''}`)}</td>
               </tr>`;
             })
             .join('')}</tbody>
         </table>`
         : `<p class="muted">${esc(l.designAllMatch)}</p>`;
       const compare =
-        section.liveShot || section.designShot
+        section.liveShot || section.designShot || section.spacingShot
           ? `<div class="evidence-grid design-compare">
             ${pathShot(section.liveShot, l.liveShot)}
             ${pathShot(section.designShot, l.designShot)}
-            ${!section.designShot ? `<p class="muted">${esc(l.designScreenshotMissing)}</p>` : ''}
+            ${pathShot(section.spacingShot, l.designSpacing)}
+            ${!section.designShot && section.liveShot ? `<p class="muted">${esc(l.designScreenshotMissing)}</p>` : ''}
           </div>`
           : '';
       return `<article class="panel design-section" data-design-target="${esc(section.target ?? '')}">
@@ -389,7 +409,7 @@ function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string 
           <div class="design-score"><strong>${score}</strong><span>${section.matched}/${section.total} ${esc(l.matched)}${section.unknown ? ` · ${section.unknown} unknown` : ''}</span></div>
         </div>
         <div class="progress" aria-hidden="true"><span style="width:${section.score ?? 0}%"></span></div>
-        ${compare}
+        ${compare ? `<details class="section-overview"><summary>${esc(l.sectionOverview)}</summary>${compare}</details>` : ''}
         ${diffs}
       </article>`;
     })
@@ -571,6 +591,8 @@ summary{cursor:pointer;color:var(--muted);font-size:.84rem}
 .progress{height:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:12px 0 14px}
 .progress span{display:block;height:100%;background:var(--accent)}
 .diff-table td{white-space:normal}
+.diff-thumb-btn{border:1px solid var(--border);border-radius:8px;padding:2px;background:var(--surface);cursor:zoom-in}
+.diff-thumb{display:block;width:120px;height:74px;object-fit:contain;border-radius:6px;background:var(--surface-2)}
 .design-empty{max-width:760px}
 .lightbox{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
 .lightbox[hidden]{display:none}

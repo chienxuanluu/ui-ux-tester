@@ -4,6 +4,7 @@ import { loadState, saveState, sessionDir } from '../../report/state-store.js';
 import { launchBrowser, newPage, gotoPage, resolveLaunchOptions } from '../../browser/playwright-manager.js';
 import { checkDesignParity } from '../../design/parity.js';
 import { makeFinding } from '../../report/findings.js';
+import { captureFindingEvidence } from '../../browser/evidence-capture.js';
 import { renderHtml } from '../../report/render-html.js';
 import { renderMarkdown } from '../../report/render-md.js';
 import { readStorePassword } from '../../config/theme-toml.js';
@@ -29,7 +30,9 @@ export async function designCheckCommand(opts: Record<string, any>): Promise<num
     return 2;
   }
 
-  const storePassword = readStorePassword(state.session.previewSource.environment);
+  const storePassword = readStorePassword(
+    opts.environment ?? state.session.previewSource.environment
+  );
   state.session.designSource = {
     kind:
       design.source === 'figma'
@@ -43,6 +46,8 @@ export async function designCheckCommand(opts: Record<string, any>): Promise<num
     fallbackUsed: design.fallbackUsed
   };
   const session = await launchBrowser(resolveLaunchOptions(opts));
+  let completedPages = 0;
+  let failedPages = 0;
   try {
     for (const page of state.session.pages) {
       let closePage: (() => Promise<void>) | undefined;
@@ -83,12 +88,18 @@ export async function designCheckCommand(opts: Record<string, any>): Promise<num
           });
           result.findingId = finding.id;
           state.findings.push(finding);
+          await captureFindingEvidence(handle.page, finding, {
+            evidenceDir,
+            viewport: page.viewport
+          });
         }
         for (const section of sections) {
           const score = section.score === undefined ? 'unknown' : `${section.score}%`;
           console.log(`${page.id}/${page.viewport.name} · ${section.name}: ${score} (${section.matched}/${section.total})`);
         }
+        completedPages += 1;
       } catch (err) {
+        failedPages += 1;
         console.error(`Design check failed for ${page.id}/${page.viewport.name}:`, (err as Error).message);
       } finally {
         await closePage?.().catch(() => undefined);
@@ -97,13 +108,19 @@ export async function designCheckCommand(opts: Record<string, any>): Promise<num
 
     state.report.generatedAt = new Date().toISOString();
     state.session.updatedAt = state.report.generatedAt;
+    if (completedPages === 0) {
+      console.error('Design parity was not updated: all pages failed. Fix the preview/password and retry.');
+      return 1;
+    }
     saveState(state, outputRoot);
     const dir = sessionDir(state.session.id, outputRoot);
     fs.writeFileSync(path.join(dir, 'report.html'), renderHtml(state), 'utf8');
     fs.writeFileSync(path.join(dir, 'report.md'), renderMarkdown(state), 'utf8');
-    console.log(`Design parity updated in session ${state.session.id}`);
+    console.log(
+      `Design parity updated in session ${state.session.id}${failedPages ? ` (${failedPages} page/viewport failed)` : ''}`
+    );
     console.log(`Report: ${path.join(dir, 'report.html')}`);
-    return 0;
+    return failedPages ? 3 : 0;
   } finally {
     await session.close();
   }

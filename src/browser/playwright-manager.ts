@@ -133,12 +133,35 @@ export async function passStorefrontPassword(page: Page, password: string): Prom
 
   await input.fill(password);
   const submit = page.locator('form button[type="submit"], form input[type="submit"]').first();
-  if ((await submit.count()) > 0) {
-    await submit.click();
-  } else {
-    await input.press('Enter');
+  let passwordResponse: any = null;
+  const onResponse = (response: any): void => {
+    if (
+      response.request().method() === 'POST' &&
+      /password|gate/i.test(response.url())
+    ) {
+      passwordResponse = response;
+    }
+  };
+  page.on('response', onResponse);
+  try {
+    if ((await submit.count()) > 0) {
+      await submit.click().catch(() => undefined);
+    } else {
+      await input.press('Enter').catch(() => undefined);
+    }
+    await page.waitForTimeout(1500);
+    await page.waitForLoadState('load').catch(() => undefined);
+  } finally {
+    page.off('response', onResponse);
   }
-  await page.waitForLoadState('load');
+  if (passwordResponse && passwordResponse.status() === 401) {
+    throw new Error(
+      'Storefront password rejected (401). The `password` in shopify.theme.toml is often the ' +
+        'Shopify CLI Theme Access token, not the storefront password. Add `storefront_password` ' +
+        'for the environment, set SHOPIFY_STOREFRONT_PASSWORD, or use --browser chrome --profile ' +
+        'with a profile already signed into the store.'
+    );
+  }
   return true;
 }
 
@@ -158,9 +181,10 @@ export async function gotoPage(
     }
     if (isStorefrontPasswordUrl(page.url()) || (await pageHasPasswordGate(page))) {
       throw new Error(
-        'Preview is behind the storefront password gate. Provide the storefront password ' +
-          '(shopify.theme.toml), use --browser chrome --profile "<profile>" with a Chrome profile ' +
-          'already signed into the store, or use a password-free preview URL.'
+        'Preview is behind the storefront password gate. Add `storefront_password` to the ' +
+          'shopify.theme.toml environment, set SHOPIFY_STOREFRONT_PASSWORD, use ' +
+          '--browser chrome --profile "<profile>" with a Chrome profile already signed into the ' +
+          'store, or use a password-free preview URL.'
       );
     }
   }

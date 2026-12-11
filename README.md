@@ -88,6 +88,23 @@ not the plugin repo. Use `--output-dir <path>` to override. Add `output_uiux/` t
 project's `.gitignore`. Sharing is **local + tunnel instructions**; the tool does not call external
 services or post to ClickUp/Sheets.
 
+## Storefront password gate
+
+`password` in `shopify.theme.toml` is often the Shopify CLI Theme Access token, which the storefront
+password page rejects (401). Add the actual storefront password separately:
+
+```toml
+[environments.demo]
+store = "your-store.myshopify.com"
+theme = "123456"
+password = "shptka_..."          # CLI Theme Access token
+storefront_password = "..."      # local preview password gate
+```
+
+Or set `SHOPIFY_STOREFRONT_PASSWORD` in the environment. `--environment <name>` on
+`run`/`check`/`retest`/`design:check` reads `storefront_password` first, then `password`, and reports
+a 401 as an actionable error.
+
 ## Design parity (1:1 by section)
 
 A Figma link or screenshot alone cannot measure font family/weight, line-height or padding. Pick any
@@ -155,11 +172,13 @@ Each section can also define:
 - `target` / `viewports.<name>.target` — report tab label, e.g. `Homepage desktop`, `Homepage mobile`,
   `Typography`.
 - `spacingAfter` / `viewports.<name>.spacingAfter` — expected vertical gap to the next Shopify
-  section, e.g. `100px`; the report shows the live A→B distance and delta.
+  section, e.g. `100px`; the report shows the live A→B distance and delta, plus a ruler screenshot
+  with the measured line and expected/delta label.
 - `elements.<key>.expected.text` — expected copy from Figma; a mismatch is a design-parity finding.
 - `sourceFile` — read-only Liquid file that renders the section (filled by `design:import`/preflight).
 - `screenshotPath` / `viewports.<name>.screenshotPath` — per-section Figma frame image. Live section
-  screenshots are captured automatically and shown side-by-side.
+  screenshots are captured automatically and shown side-by-side; each diff row also has a focused
+  context/element crop thumbnail.
 - `--assets-dir` on `design:import` matches `<section-key>-desktop.png` / `<frame-slug>-mobile.png`.
 
 Spelling is checked as an advisory `typography.spelling` rule using US + GB dictionaries; brand and

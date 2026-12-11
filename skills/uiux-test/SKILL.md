@@ -171,9 +171,10 @@ say design parity is not configured; do not invent expected values.
   `local`; never silently switch to `share` or `editor`.
 - Ask about browser visibility once before the first run; never silently switch to `--headed`.
   Headed mode opens a real window and is heavier when several pages run in parallel.
-- If the preview redirects to `/password`, the CLI fills the storefront password from
-  `shopify.theme.toml` in memory. If no password is configured, stop and ask the tester to use a
-  logged-in Chrome profile (`--browser chrome --profile "<name>"`) or a password-free preview URL.
+- If the preview redirects to `/password`, the CLI fills the storefront password. Use
+  `storefront_password` in `shopify.theme.toml` or `SHOPIFY_STOREFRONT_PASSWORD`; the `password` key
+  is often the Shopify CLI Theme Access token and will be rejected (401). If no storefront password
+  is available, use a Chrome profile already signed into the store or a password-free preview URL.
   Never test the password page as the homepage and never print the password.
 - Every finding needs evidence + standardRef; missing evidence → `UNKNOWN`/`NEEDS_REVIEW`.
 - No fabricated design values. No secrets in output/logs.

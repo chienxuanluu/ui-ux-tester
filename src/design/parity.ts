@@ -3,6 +3,11 @@ import path from 'node:path';
 import type { Locator, Page } from 'playwright';
 import type { CheckResult, Evidence, Severity, Viewport } from '../types/domain.js';
 import { makeEvidence } from '../browser/evidence.js';
+import {
+  clearMeasureOverlays,
+  drawGap,
+  scrollGapIntoView
+} from '../browser/measure-overlay.js';
 import type { DesignContext, DesignElementSpec, DesignSectionSpec } from './compare.js';
 
 export interface DesignParitySection {
@@ -223,7 +228,9 @@ async function resolveSectionSelector(
   return undefined;
 }
 
-async function sectionGap(section: Locator): Promise<number | undefined> {
+async function sectionGap(
+  section: Locator
+): Promise<{ gap: number; nextSelector?: string } | undefined> {
   return section.evaluate((el) => {
     const sections = Array.from(
       document.querySelectorAll('[id^="shopify-section-"],[data-section-id]')
@@ -233,7 +240,12 @@ async function sectionGap(section: Locator): Promise<number | undefined> {
     if (!next) return undefined;
     const a = el.getBoundingClientRect();
     const b = next.getBoundingClientRect();
-    return Math.max(0, Math.round(b.top - a.bottom));
+    const nextSelector = next.id
+      ? `#${CSS.escape(next.id)}`
+      : next.getAttribute('data-section-id')
+        ? `[data-section-id="${next.getAttribute('data-section-id')!.replace(/"/g, '\\"')}"]`
+        : undefined;
+    return { gap: Math.max(0, Math.round(b.top - a.bottom)), nextSelector };
   });
 }
 
@@ -390,8 +402,8 @@ export async function checkDesignParity(
     const spacingExpected =
       spec.viewports?.[viewport.name]?.spacingAfter ?? spec.spacingAfter;
     if (spacingExpected !== undefined && String(spacingExpected).trim() !== '') {
-      const gap = await sectionGap(section);
-      if (gap === undefined) {
+      const measured = await sectionGap(section);
+      if (!measured) {
         sectionResults.push({
           id: `${pageId}-design-${sectionKey}-spacingAfter`,
           checkId: `perfect-pixel.design.${sectionKey}`,
@@ -420,9 +432,10 @@ export async function checkDesignParity(
           severity: 'major'
         });
       } else {
+        const { gap, nextSelector } = measured;
         const actual = `${gap}px`;
         const cmp = compareProperty('spacingAfter', spacingExpected, actual, {});
-        sectionResults.push({
+        const spacingResult: CheckResult = {
           id: `${pageId}-design-${sectionKey}-spacingAfter`,
           checkId: `perfect-pixel.design.${sectionKey}`,
           pageId,
@@ -450,7 +463,48 @@ export async function checkDesignParity(
           ],
           standardRef: design.ref ?? 'design-context',
           severity: 'major'
-        });
+        };
+
+        if (opts.evidenceDir && nextSelector) {
+          fs.mkdirSync(opts.evidenceDir, { recursive: true });
+          const safeKey = sectionKey.replace(/[^a-z0-9._-]+/gi, '-');
+          const spacingPath = path.join(
+            opts.evidenceDir,
+            `design-spacing-${pageId}-${safeKey}-${viewport.name}.png`
+          );
+          const label = `gap ${actual} · expected ${cmp.expectedText}${
+            cmp.delta !== undefined ? ` · Δ${Math.round(cmp.delta)}` : ''
+          }`;
+          try {
+            await scrollGapIntoView(page, sectionSelector);
+            await drawGap(page, sectionSelector, nextSelector, label);
+            await page.screenshot({ path: spacingPath });
+            spacingResult.evidence?.push(
+              makeEvidence(
+                'screenshot',
+                {
+                  kind: 'section-spacing',
+                  section: sectionKey,
+                  sectionName,
+                  target,
+                  sourceFile,
+                  viewport: viewport.name,
+                  property: 'spacingAfter',
+                  expected: cmp.expectedText,
+                  actual: cmp.actualText,
+                  delta: cmp.delta,
+                  match: cmp.match
+                },
+                { viewport, path: spacingPath }
+              )
+            );
+          } catch {
+            // Keep the numeric measurement even if the ruler screenshot fails.
+          } finally {
+            await clearMeasureOverlays(page);
+          }
+        }
+        sectionResults.push(spacingResult);
       }
     }
 

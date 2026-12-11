@@ -32,9 +32,11 @@ uiux-test run \
   (cookies/logins), which also avoids `/password` redirects on password-protected stores.
 - `--profile` accepts `Default`, `Profile N`, or a directory path; it implies `--browser chrome`
   unless `--browser chromium` is given. The browser must not already be running with that profile.
-- With `--environment`, the storefront password from `shopify.theme.toml` is used in memory to pass
-  a `/password` gate. It is never logged or persisted. Without a password, `/password` redirects are
-  rejected with an actionable error; the password page is never treated as the page under test.
+- With `--environment`, the storefront password comes from `storefront_password` (preferred) or
+  `SHOPIFY_STOREFRONT_PASSWORD`; the `password` key is often the CLI Theme Access token and is
+  rejected by the storefront gate with 401. It is never logged or persisted.
+- `check`, `retest` and `design:check` accept `--environment` to read the storefront password for a
+  session whose preview source is a URL.
 - Use `--pages /` for the homepage; `--pages home` maps to `/home`.
 - Writes `output_uiux/sessions/<id>/state.json`, partial results, and evidence.
 - Exit 0 when all selected pages complete; exit 3 when some pages fail but session state is saved.

@@ -16,7 +16,9 @@ export async function checkCommand(opts: Record<string, any>): Promise<number> {
   if (!url) throw new Error('No URL for page; provide session with preview source');
   const viewport = pageMeta?.viewport ?? resolveViewports([opts.viewport ?? 'desktop'])[0];
   const groups = (opts.group ? [opts.group] : ['typography', 'spacing', 'dom-w3c', 'a11y']) as CheckGroup[];
-  const storePassword = readStorePassword(state.session.previewSource.environment);
+  const storePassword = readStorePassword(
+    opts.environment ?? state.session.previewSource.environment
+  );
 
   const session = await launchBrowser(resolveLaunchOptions(opts));
   try {

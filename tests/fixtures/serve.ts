@@ -21,13 +21,21 @@ export async function startFixtureServer(): Promise<FixtureServer> {
   const server = http.createServer((req, res) => {
     const pathname = (req.url ?? '/').split('?')[0];
     // /password mimics the Shopify storefront password gate; POST unlocks to home.
-    if (pathname === '/password' || pathname === '/gate') {
+    if (pathname === '/password' || pathname === '/gate' || pathname === '/gate-401') {
       if (req.method === 'POST') {
+        if (pathname === '/gate-401') {
+          res.writeHead(401, { 'Content-Type': 'text/plain' });
+          res.end('Unauthorized');
+          return;
+        }
         res.writeHead(302, { Location: '/home' });
         res.end();
         return;
       }
-      const html = fs.readFileSync(path.join(siteDir, 'password.html'), 'utf8');
+      const html = fs.readFileSync(
+        path.join(siteDir, pathname === '/gate-401' ? 'password-401.html' : 'password.html'),
+        'utf8'
+      );
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);
       return;

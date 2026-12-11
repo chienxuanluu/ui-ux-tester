@@ -169,19 +169,31 @@ describe('section-level design parity', () => {
       <section id="shopify-section-a" style="height:100px"></section>
       <section id="shopify-section-b" style="height:50px;margin-top:40px"></section>
     `);
-    const out = await checkDesignParity(spacingPage, 'home', viewport, {
-      ...design(),
-      sections: {
-        a: {
-          name: 'Section A',
-          selector: '#shopify-section-a',
-          spacingAfter: '40px',
-          elements: {}
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uiux-spacing-'));
+    const out = await checkDesignParity(
+      spacingPage,
+      'home',
+      viewport,
+      {
+        ...design(),
+        sections: {
+          a: {
+            name: 'Section A',
+            selector: '#shopify-section-a',
+            spacingAfter: '40px',
+            elements: {}
+          }
         }
-      }
-    });
+      },
+      { evidenceDir: dir }
+    );
     expect(out.sections[0].score).toBe(100);
     expect(out.results[0]).toMatchObject({ expected: '40px', actual: '40px', status: 'pass' });
+    const spacingShot = (out.results[0].evidence ?? []).find(
+      (evidence) => (evidence.content as Record<string, unknown>).kind === 'section-spacing'
+    );
+    expect(spacingShot?.path && fs.existsSync(spacingShot.path)).toBe(true);
+    fs.rmSync(dir, { recursive: true, force: true });
     await spacingPage.close();
   });
 

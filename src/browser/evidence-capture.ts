@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import type { Finding, Viewport } from '../types/domain.js';
 import { makeEvidence } from './evidence.js';
+import { clearMeasureOverlays, drawSize } from './measure-overlay.js';
 
 export interface CaptureFindingOptions {
   evidenceDir: string;
@@ -70,6 +71,10 @@ export async function captureFindingEvidence(
   }
 
   const detail = annotationDetail(finding);
+  const evidenceProperty = (finding.evidence?.[0]?.content as Record<string, unknown> | undefined)?.property;
+  if (finding.checkId === 'a11y.target-size' || evidenceProperty === 'width' || evidenceProperty === 'height') {
+    await drawSize(page, selector, detail || finding.title);
+  }
   await page
     .evaluate(
       ({ selector, label, detail }) => {
@@ -151,5 +156,6 @@ export async function captureFindingEvidence(
         document.getElementById('__uiux_highlight_label__')?.remove();
       })
       .catch(() => undefined);
+    await clearMeasureOverlays(page);
   }
 }
