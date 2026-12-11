@@ -1,7 +1,22 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { loadCatalogue, validateCatalogue } from '../../src/standards/catalogue-loader.js';
 
 describe('check catalogue', () => {
+  it('resolves catalogue and schema from the plugin root, not the target cwd', () => {
+    const previous = process.cwd();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uiux-cwd-'));
+    try {
+      process.chdir(dir);
+      expect(loadCatalogue().rules.length).toBeGreaterThan(0);
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('loads standards/catalogue.yaml with a version and Phase 1 rules', () => {
     const cat = loadCatalogue();
     expect(typeof cat.version).toBe('string');

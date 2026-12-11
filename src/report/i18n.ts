@@ -68,6 +68,12 @@ const labels = {
     designShot: 'Design',
     designNotEvaluated:
       'Design parity not evaluated: screenshot fallback only. Treat typography/spacing as standards/advisory, not Figma parity.',
+    designParity: 'Design parity',
+    designNotConfigured: 'Design parity is not configured for this session.',
+    designHowTo:
+      'Add a design-context.json with section-level expected values (fontFamily, fontSize, fontWeight, lineHeight, color, padding...). A Figma link or screenshot alone cannot measure these.',
+    designAllMatch: 'All measured properties match.',
+    matched: 'matched',
     scope: 'Scope',
     scopeTitle: 'Scope & limitations',
     scopeBody:
@@ -163,6 +169,12 @@ const labels = {
     designShot: 'Design',
     designNotEvaluated:
       'Chưa đánh giá design parity: chỉ có screenshot fallback. Typography/spacing là chuẩn/advisory, không phải so Figma.',
+    designParity: 'Design parity',
+    designNotConfigured: 'Session này chưa cấu hình design parity.',
+    designHowTo:
+      'Thêm design-context.json với giá trị kỳ vọng theo section (fontFamily, fontSize, fontWeight, lineHeight, color, padding...). Chỉ có link Figma hoặc screenshot thì không đo được các thuộc tính này.',
+    designAllMatch: 'Tất cả thuộc tính đã đo đều khớp.',
+    matched: 'khớp',
     scope: 'Phạm vi',
     scopeTitle: 'Phạm vi & giới hạn',
     scopeBody:

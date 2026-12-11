@@ -69,19 +69,84 @@ parallelism and per-page reasoning. Follow the project constitution and `contrac
 
 ## Figma design parity
 
-When the user provides a Figma link/frame:
-1. Pass it as `--figma-ref <url>` so the session records the design source.
-2. If Figma MCP is available, extract design values for the selected frame/viewport — **typography AND
-   spacing/color tokens, not just one value** — and write
-   `output_uiux/sessions/<id>/design-context.json`:
-   ```json
-   { "source": "figma", "values": { "typography.body-size": "16px", "spacing.container-padding": "16px" }, "fallbackUsed": false, "ref": "<figma-url>", "screenshotPath": "<path-to-figma-frame-export.png>" }
+A Figma **link or screenshot alone cannot measure** `fontFamily`, `fontWeight`, `lineHeight`,
+`letterSpacing`, padding or gap. Do not claim 1:1 parity without design values.
+
+### Input paths (pick one; Dev Mode is not required for 1–2)
+
+1. **Figma plugin export** (works on any Figma plan): user imports `figma-plugin/manifest.json`,
+   selects one frame per section, downloads `figma-export.json`, then:
+   `uiux-test design:import --input figma-export.json --theme-dir . --page home --output design-context.json`.
+2. **Figma REST**: user sets `FIGMA_TOKEN`, run
+   `uiux-test figma:extract --ref "<figma-url>" --output figma-export.json`, then `design:import`.
+   For desktop + mobile, export each node separately and import with
+   `--viewport desktop` / `--viewport mobile --merge`.
+3. **Figma Dev Mode MCP**: extract values directly and write `design-context.json`.
+4. **Manual template**: `uiux-test preflight ... --write-design-template design-context.json`
+   and fill `sections[].elements[].expected` from Figma inspect. Use
+   `sections[].viewports.desktop/mobile` for per-viewport values.
+
+After `design:import`, review the mapping (`frame → sectionKey`) and selectors; unmatched frames are
+reported and must not be treated as matched. A screenshot-only session is visual fallback only:
+mark `NEEDS_REVIEW`, never a property-level pass.
+
+### Section-level parity (1:1)
+
+1. Scaffold from the mapped theme:
+   ```bash
+   uiux-test preflight --theme-dir . --pages home --viewports desktop,mobile \
+     --figma-ref "<figma-url>" --write-design-template ./design-context.json
    ```
-   Export the Figma frame as PNG and set `screenshotPath` so the report shows **live vs design side-by-side**.
-   Then run the CLI with `--design-context <path>`.
-3. If Figma MCP is unavailable, use fallback (export screenshot / manual measurements), set
-   `"fallbackUsed": true, "needsReview": true`, and still pass `--design-context`. Never fabricate values.
-4. Without design values, typography/spacing fall back to minimum standards + `advisory` (no design parity).
+2. Extract per-section values from Figma and fill `sections`. Example:
+   ```json
+   {
+     "source": "figma",
+     "fallbackUsed": false,
+     "ref": "<figma-url>",
+     "values": {},
+     "sections": {
+       "slideshow_XjhLGF": {
+         "name": "Slideshow",
+         "selector": "#shopify-section-slideshow_XjhLGF",
+         "elements": {
+           "heading": {
+             "selector": "h1, h2",
+             "expected": {
+               "fontFamily": "Assistant",
+               "fontSize": "48px",
+               "fontWeight": "600",
+               "lineHeight": "1.2",
+               "letterSpacing": "0px",
+               "color": "#111111"
+             }
+           },
+           "container": {
+             "selector": ":scope",
+             "expected": { "paddingTop": "80px", "paddingBottom": "80px", "gap": "24px" }
+           }
+         }
+       }
+     }
+   }
+   ```
+3. Run with `--design-context ./design-context.json`. The tool measures each live section/element,
+   compares property by property, and reports a section score (`matched / judged * 100`). Empty
+   expected values are skipped; a missing section/element is `unknown`, never a pass.
+4. The report has a **Design parity** tab with section score, matched/total, and a diff table
+   (fontFamily, fontSize, fontWeight, lineHeight, color, padding, gap...).
+5. To add parity to an existing session without re-running standards checks:
+   `uiux-test design:check --session <id> --design-context <path>`.
+   The session's stored page URL must still be reachable.
+
+### Legacy value map
+
+`values` still supports the old `typography.body-size` / `spacing.container-padding` compare. Use it
+only as a fallback; it is not section-level 1:1 parity.
+
+### No design data
+
+If only a screenshot is available, use `fallbackUsed: true` and mark `NEEDS_REVIEW`. The report will
+say design parity is not configured; do not invent expected values.
 
 ## Hard rules
 

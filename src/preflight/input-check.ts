@@ -5,6 +5,7 @@ export interface DesignContextSummary {
   values?: Record<string, string>;
   screenshotPath?: string;
   fallbackUsed?: boolean;
+  sections?: Record<string, unknown>;
 }
 
 export interface PreflightInput {
@@ -30,13 +31,43 @@ export interface PreflightResult {
   issues: PreflightIssue[];
 }
 
+function sectionElements(
+  context?: DesignContextSummary
+): Array<{ expected: Record<string, unknown>; viewport?: string }> {
+  const out: Array<{ expected: Record<string, unknown>; viewport?: string }> = [];
+  for (const section of Object.values(context?.sections ?? {}) as any[]) {
+    for (const element of Object.values(section?.elements ?? {}) as any[]) {
+      out.push({ expected: element?.expected ?? {} });
+    }
+    for (const [viewport, value] of Object.entries(section?.viewports ?? {})) {
+      for (const element of Object.values((value as any)?.elements ?? {}) as any[]) {
+        out.push({ expected: element?.expected ?? {}, viewport });
+      }
+    }
+  }
+  return out;
+}
+
+function hasValue(expected: Record<string, unknown>): boolean {
+  return Object.values(expected).some((value) => String(value ?? '').trim() !== '');
+}
+
 function typographyValues(context?: DesignContextSummary): boolean {
   const values = context?.values ?? {};
-  return Object.keys(values).some((key) => /^typography\.|font|line-height|line_height/i.test(key));
+  if (Object.keys(values).some((key) => /^typography\.|font|line-height|line_height/i.test(key))) {
+    return true;
+  }
+  return sectionElements(context).some(({ expected }) =>
+    Object.keys(expected).some((key) => /font|line.?height|letter.?spacing/i.test(key))
+  );
 }
 
 function mobileDesignEvidence(context?: DesignContextSummary): boolean {
   if (!context) return false;
+  const sectionMobile = sectionElements(context).some(
+    ({ viewport, expected }) => viewport === 'mobile' && hasValue(expected)
+  );
+  if (sectionMobile) return true;
   const values = context.values ?? {};
   if (Object.keys(values).some((key) => /mobile|390|375|414/i.test(key))) return true;
   return /mobile|390|375|414/i.test(context.screenshotPath ?? '');
@@ -110,6 +141,36 @@ export function checkPreflight(input: PreflightInput): PreflightResult {
         message: 'Design source has no typography values (font family, size, line-height).',
         action: 'Send the Figma typography spec or define the expected tokens before judging typography.'
       });
+    }
+    const sections = input.designContext.sections;
+    if (!sections || Object.keys(sections).length === 0) {
+      issues.push({
+        code: 'design-sections-missing',
+        severity: 'warning',
+        message: 'Design context has no section-level expected values; 1:1 design parity will be skipped.',
+        action: 'Add a "sections" object to design-context.json (use uiux-test preflight --write-design-template).'
+      });
+    } else {
+      const expectedValues = Object.values(sections).flatMap((section: any) => {
+        const direct = Object.values(section?.elements ?? {}).flatMap((element: any) =>
+          Object.values(element?.expected ?? {})
+        );
+        const perViewport = Object.values(section?.viewports ?? {}).flatMap((viewport: any) =>
+          Object.values(viewport?.elements ?? {}).flatMap((element: any) =>
+            Object.values(element?.expected ?? {})
+          )
+        );
+        return [...direct, ...perViewport];
+      });
+      const hasExpected = expectedValues.some((value) => String(value ?? '').trim() !== '');
+      if (!hasExpected) {
+        issues.push({
+          code: 'design-values-empty',
+          severity: 'warning',
+          message: 'Section expectations are all empty; design parity would score nothing.',
+          action: 'Fill font/color/spacing values from Figma before running --design-context.'
+        });
+      }
     }
   }
 

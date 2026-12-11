@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { mapTheme, type ThemeMap } from '../../preflight/theme-map.js';
+import { designTemplateFromMap } from '../../preflight/design-template.js';
 import {
   checkPreflight,
   type DesignContextSummary,
@@ -128,6 +129,18 @@ export async function preflightCommand(opts: Record<string, any>): Promise<numbe
   const outputRoot = path.resolve(opts.outputDir ?? process.cwd(), 'output_uiux');
   fs.mkdirSync(outputRoot, { recursive: true });
   fs.writeFileSync(path.join(outputRoot, 'preflight.json'), JSON.stringify(report, null, 2), 'utf8');
+
+  let templatePath: string | undefined;
+  if (opts.writeDesignTemplate) {
+    templatePath = path.resolve(opts.writeDesignTemplate);
+    fs.mkdirSync(path.dirname(templatePath), { recursive: true });
+    fs.writeFileSync(
+      templatePath,
+      JSON.stringify(designTemplateFromMap(pageReports[0].map, opts.figmaRef), null, 2),
+      'utf8'
+    );
+    if (!opts.json) console.log(`\nDesign template: ${templatePath}`);
+  }
 
   if (opts.json) {
     console.log(JSON.stringify(report, null, 2));

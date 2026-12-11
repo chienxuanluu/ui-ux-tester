@@ -2,6 +2,7 @@ import type { Page } from 'playwright';
 import type { Catalogue, CheckGroup, CheckResult, Finding, Viewport } from '../types/domain.js';
 import { makeFinding } from '../report/findings.js';
 import type { DesignContext } from '../design/compare.js';
+import { checkDesignParity } from '../design/parity.js';
 import { checkTypography } from './typography.js';
 import { checkSpacing } from './spacing.js';
 import { checkDomW3c } from './dom-w3c.js';
@@ -33,6 +34,9 @@ export async function runPageChecks(
   if (groups.includes('a11y')) {
     results.push(...(await checkA11y(page, pageId, catalogue, viewport)));
     results.push(...(await checkKeyboardFocus(page, pageId, catalogue, viewport)));
+  }
+  if (opts.design?.sections && Object.keys(opts.design.sections).length > 0) {
+    results.push(...(await checkDesignParity(page, pageId, viewport, opts.design)).results);
   }
 
   // Surface catalogue Phase 1 rules that were not covered (e.g. manual keyboard/focus checks)

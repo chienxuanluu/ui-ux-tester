@@ -62,6 +62,43 @@ uiux-test retest --session <id> [--findings <id,id,...>] [--headed] [--browser c
 - If a finding is marked `location_changed` (selector changed), the runner must not finalize
   `qa_done`/`qa_rejected` until the tester confirms the match.
 
+### `uiux-test figma:extract`
+Fetch selected Figma frames through the REST API.
+
+```
+uiux-test figma:extract --ref "<figma-url>" [--output figma-export.json] [--json]
+```
+
+- Requires `FIGMA_TOKEN` in the environment; the token is never written to output.
+- Works without Dev Mode. Writes a normalized Figma export (frames + text styles + spacing).
+- Use the local `figma-plugin/` when a token or Dev Mode is unavailable.
+
+### `uiux-test design:import`
+Convert a Figma plugin/REST export into a section-level `design-context.json`.
+
+```
+uiux-test design:import --input <figma-export.json> [--output design-context.json] \
+  [--theme-dir <path>] [--page home] [--viewport desktop|mobile] [--merge] \
+  [--figma-ref <url>] [--json]
+```
+
+- Maps frame names to theme section types/ids; unmatched frames are reported and use a slug.
+- Fills `sections[].elements[].expected` from the export only; never fabricates values.
+- `--viewport` nests values under `sections[].viewports.<name>`; `--merge` combines a second
+  viewport into an existing file.
+- Review selectors before running `run --design-context`.
+
+### `uiux-test design:check`
+Add or refresh section-level design parity in an existing session without re-running standards checks.
+
+```
+uiux-test design:check --session <id> --design-context <path> [--browser ...] [--profile ...]
+```
+
+- Re-navigates to the session's stored page URLs and runs `perfect-pixel.design.*` checks.
+- Replaces previous design results/findings for each page + viewport; standards findings are kept.
+- Rewrites `report.html` / `report.md`; use the Design parity tab to see scores/diffs.
+
 ### `uiux-test preflight`
 Map the theme codebase and validate inputs before any browser work.
 
@@ -76,6 +113,8 @@ uiux-test preflight --theme-dir <path> --page home [--pages home,collection] \
 - Reports missing preview/pages/viewports, missing design source, missing mobile design evidence,
   missing typography values, and a missing storefront password.
 - Writes `output_uiux/preflight.json`; exit 2 when required input is missing.
+- `--write-design-template <path>` writes a fillable section template (`sections[].elements[].expected`)
+  for 1:1 design parity.
 - Includes a machine-aware recommendation (`maxPages`, `maxGroupsPerPage`, `maxContexts`, headless)
   based on CPU cores and available memory; the skill uses it as the default run budget.
 - Mobile viewport requires mobile design evidence or an explicit standards-only decision.

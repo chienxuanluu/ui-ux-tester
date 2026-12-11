@@ -9,6 +9,9 @@ import { stateCommand } from './commands/state.js';
 import { retestCommand } from './commands/retest.js';
 import { linksCommand } from './commands/links.js';
 import { preflightCommand } from './commands/preflight.js';
+import { designImportCommand } from './commands/design-import.js';
+import { figmaExtractCommand } from './commands/figma-extract.js';
+import { designCheckCommand } from './commands/design-check.js';
 import { resolveBrowserChannel } from './browser-flags.js';
 
 const program = new Command();
@@ -111,10 +114,53 @@ program
   .option('--environment <name>')
   .option('--figma-ref <ref>')
   .option('--design-context <path>')
+  .option('--write-design-template <path>', 'write a fillable design-context.json template')
   .option('--json', 'print the report as JSON')
   .option('--output-dir <path>', 'output root (default: cwd)')
   .action(async (opts) => {
     process.exitCode = await preflightCommand(opts);
+  });
+
+program
+  .command('figma:extract')
+  .description('Fetch selected Figma frames via REST (FIGMA_TOKEN)')
+  .requiredOption('--ref <url>', 'Figma design URL with ?node-id=')
+  .option('--output <path>', 'output Figma export JSON', './figma-export.json')
+  .option('--json', 'print the result as JSON')
+  .action(async (opts) => {
+    process.exitCode = await figmaExtractCommand(opts);
+  });
+
+program
+  .command('design:import')
+  .description('Convert a Figma plugin/REST export into design-context.json')
+  .requiredOption('--input <path>', 'Figma export JSON')
+  .option('--output <path>', 'output design-context.json', './design-context.json')
+  .option('--theme-dir <path>', 'theme root for section matching', '.')
+  .option('--page <page>', 'page template to map', 'home')
+  .option('--viewport <name>', 'nest values under this viewport (desktop|mobile)')
+  .option('--merge', 'merge into an existing design-context.json')
+  .option('--figma-ref <ref>')
+  .option('--json', 'print the mapping as JSON')
+  .action(async (opts) => {
+    process.exitCode = await designImportCommand(opts);
+  });
+
+program
+  .command('design:check')
+  .description('Add or refresh design parity in an existing session')
+  .requiredOption('--session <id>')
+  .requiredOption('--design-context <path>')
+  .option('--headed', 'show the browser window while testing')
+  .option('--browser <browser>', 'browser engine: chromium|chrome')
+  .option('--channel <channel>', 'alias for --browser (chromium|chrome)')
+  .option('--profile <profile>', 'Chrome profile name (Default, Profile 1) or user data directory')
+  .option('--output-dir <path>', 'output root (default: cwd / target project)')
+  .action(async (opts) => {
+    process.exitCode = await designCheckCommand({
+      ...opts,
+      channel: resolveBrowserChannel(opts)
+    });
   });
 
 program

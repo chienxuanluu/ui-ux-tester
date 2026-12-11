@@ -9,7 +9,7 @@
     {
       "name": "ui-ux-tester",
       "description": "QA UI/UX theme Shopify: typography, spacing, DOM/W3C, a11y; Figma design parity; living report + retest; parallel page/check testing",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "chienxuanluu"
       },

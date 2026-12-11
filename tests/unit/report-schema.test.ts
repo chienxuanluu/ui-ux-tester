@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { validateStateContract, validateState } from '../../src/report/schema.js';
 import {
   validState,
@@ -7,6 +10,18 @@ import {
 } from '../fixtures/sample-state.js';
 
 describe('report/state schema', () => {
+  it('resolves the JSON contract from the plugin root, not the target cwd', () => {
+    const previous = process.cwd();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uiux-cwd-'));
+    try {
+      process.chdir(dir);
+      expect(validateStateContract(validState).valid).toBe(true);
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('validates a minimal state against the JSON contract', () => {
     const result = validateStateContract(validState);
     expect(result.valid).toBe(true);

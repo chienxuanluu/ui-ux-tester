@@ -88,6 +88,82 @@ not the plugin repo. Use `--output-dir <path>` to override. Add `output_uiux/` t
 project's `.gitignore`. Sharing is **local + tunnel instructions**; the tool does not call external
 services or post to ClickUp/Sheets.
 
+## Design parity (1:1 by section)
+
+A Figma link or screenshot alone cannot measure font family/weight, line-height or padding. Pick any
+of these input paths — Dev Mode is not required.
+
+### A. Figma plugin export (no Dev Mode, no token)
+
+Use [`figma-plugin/`](figma-plugin/README.md): import the plugin in Figma, select one frame per
+section, download `figma-export.json`, then:
+
+```bash
+node dist/cli/index.js design:import \
+  --input ~/Downloads/figma-export.json \
+  --theme-dir . --page home \
+  --output ./design-context.json
+```
+
+For desktop + mobile, export each viewport separately and merge:
+
+```bash
+node dist/cli/index.js design:import --input figma-desktop.json \
+  --viewport desktop --output ./design-context.json
+node dist/cli/index.js design:import --input figma-mobile.json \
+  --viewport mobile --output ./design-context.json --merge
+```
+
+### B. Figma REST (personal access token)
+
+```bash
+FIGMA_TOKEN=... node dist/cli/index.js figma:extract \
+  --ref "https://www.figma.com/design/<file>/<name>?node-id=..." \
+  --output ./figma-export.json
+
+node dist/cli/index.js design:import --input ./figma-export.json \
+  --theme-dir . --page home --output ./design-context.json
+```
+
+Use `--viewport desktop|mobile` (plus `--merge` for the second viewport) when you export
+viewport-specific frames.
+
+### C. Figma Dev Mode MCP
+
+If Dev Mode MCP is available, the skill extracts values directly and writes `design-context.json`.
+
+### D. Manual template
+
+```bash
+node dist/cli/index.js preflight --theme-dir . --pages home --viewports desktop,mobile \
+  --figma-ref "https://www.figma.com/design/<file>/<frame>" \
+  --write-design-template ./design-context.json
+```
+
+Fill `sections[].elements[].expected` from Figma, then run:
+
+```bash
+node dist/cli/index.js run --environment qa --pages / --design-context ./design-context.json
+```
+
+The report gets a **Design parity** tab with a score per section and a property-level diff table
+(fontFamily, fontSize, fontWeight, lineHeight, color, padding, gap...). Empty expectations are
+skipped; a missing section/element is `unknown`, never a pass.
+
+To add or refresh parity in an existing session **without re-running standards checks**:
+
+```bash
+node dist/cli/index.js design:check --session <session-id> \
+  --design-context ./design-context.json
+```
+
+The session's stored page URLs must still be reachable (theme dev server or preview URL).
+
+### Screenshot-only fallback
+
+Without design values, the report marks `NEEDS_REVIEW` and does not claim 1:1 parity. A screenshot
+can show side-by-side differences but cannot name `font-weight` or `font-family`.
+
 ## Workflow
 
 1. `/uiux-test` skill orchestrates: parse input → ask if missing → availability check → run checks.

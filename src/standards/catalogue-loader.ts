@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 
@@ -10,11 +11,20 @@ import type { Catalogue } from '../types/domain.js';
 
 let validator: any = null;
 
+const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+export function cataloguePath(): string {
+  return path.join(pluginRoot, 'standards', 'catalogue.yaml');
+}
+
 function getValidator() {
   if (validator) return validator;
-  const schemaPath = path.resolve(
-    process.cwd(),
-    'specs/001-shopify-theme-ui-qa/contracts/check-catalogue.schema.json'
+  const schemaPath = path.join(
+    pluginRoot,
+    'specs',
+    '001-shopify-theme-ui-qa',
+    'contracts',
+    'check-catalogue.schema.json'
   );
   const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
   const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -34,7 +44,7 @@ export function validateCatalogue(data: unknown): Catalogue {
 }
 
 export function loadCatalogue(filePath?: string): Catalogue {
-  const target = filePath ?? path.resolve(process.cwd(), 'standards/catalogue.yaml');
+  const target = filePath ?? cataloguePath();
   const raw = fs.readFileSync(target, 'utf8');
   const data = parseYaml(raw);
   return validateCatalogue(data);

@@ -130,6 +130,7 @@
         "checkId": { "type": "string" },
         "pageId": { "type": "string" },
         "status": { "type": "string", "enum": ["pass", "fail", "unknown", "not_run"] },
+        "title": { "type": "string" },
         "expected": {},
         "actual": {},
         "evidence": { "type": "array", "items": { "$ref": "#/$defs/Evidence" } },

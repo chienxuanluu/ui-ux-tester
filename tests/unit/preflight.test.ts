@@ -49,6 +49,76 @@ describe('theme codebase preflight', () => {
     expect(result.issues.map((i) => i.code)).toContain('design-values-missing');
   });
 
+  it('warns when design context has no section values', () => {
+    const map = mapTheme(themeDir, 'home');
+    const result = checkPreflight({
+      map,
+      previewUrl: 'https://example.myshopify.com/',
+      pages: ['home'],
+      viewports: ['desktop'],
+      designContext: {
+        source: 'manual',
+        values: { 'typography.body-size': '16px' }
+      }
+    });
+    expect(result.issues.map((i) => i.code)).toContain('design-sections-missing');
+  });
+
+  it('warns when section expectations are all empty', () => {
+    const map = mapTheme(themeDir, 'home');
+    const result = checkPreflight({
+      map,
+      previewUrl: 'https://example.myshopify.com/',
+      pages: ['home'],
+      viewports: ['desktop'],
+      designContext: {
+        source: 'manual',
+        values: { 'typography.body-size': '16px' },
+        sections: {
+          hero: {
+            name: 'Hero',
+            elements: {
+              heading: { selector: 'h1', expected: { fontFamily: '', fontSize: '' } }
+            }
+          }
+        }
+      }
+    });
+    expect(result.issues.map((i) => i.code)).toContain('design-values-empty');
+  });
+
+  it('recognizes section-level typography and mobile viewport values', () => {
+    const map = mapTheme(themeDir, 'home');
+    const result = checkPreflight({
+      map,
+      previewUrl: 'https://example.myshopify.com/',
+      pages: ['home'],
+      viewports: ['desktop', 'mobile'],
+      designContext: {
+        source: 'figma',
+        values: {},
+        sections: {
+          hero: {
+            name: 'Hero',
+            selector: '#shopify-section-hero',
+            elements: {
+              heading: { selector: 'h1', expected: { fontFamily: 'Assistant' } }
+            },
+            viewports: {
+              mobile: {
+                elements: { heading: { selector: 'h1', expected: { fontSize: '20px' } } }
+              }
+            }
+          }
+        }
+      }
+    });
+    const codes = result.issues.map((i) => i.code);
+    expect(codes).not.toContain('typography-values-missing');
+    expect(codes).not.toContain('mobile-design-missing');
+    expect(codes).not.toContain('design-sections-missing');
+  });
+
   it('warns when mobile is requested without mobile design evidence', () => {
     const map = mapTheme(themeDir, 'home');
     const result = checkPreflight({

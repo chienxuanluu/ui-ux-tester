@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 
@@ -7,6 +8,8 @@ const Ajv2020: any = (Ajv2020Module as any).default ?? Ajv2020Module;
 const addFormats: any = (addFormatsModule as any).default ?? addFormatsModule;
 import { z } from 'zod';
 import type { SessionState } from '../types/domain.js';
+
+const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 const viewportSchema = z.object({
   width: z.number().int().min(320),
@@ -120,9 +123,12 @@ let ajvValidator: any = null;
 
 function getContractValidator() {
   if (ajvValidator) return ajvValidator;
-  const schemaPath = path.resolve(
-    process.cwd(),
-    'specs/001-shopify-theme-ui-qa/contracts/report.schema.json'
+  const schemaPath = path.join(
+    pluginRoot,
+    'specs',
+    '001-shopify-theme-ui-qa',
+    'contracts',
+    'report.schema.json'
   );
   const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
   const ajv = new Ajv2020({ allErrors: true, strict: false });

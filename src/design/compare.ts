@@ -1,3 +1,19 @@
+export interface DesignElementSpec {
+  selector: string;
+  label?: string;
+  expected: Record<string, string | number>;
+  tolerance?: Record<string, number>;
+}
+
+export interface DesignSectionSpec {
+  name?: string;
+  selector?: string;
+  screenshotPath?: string;
+  elements?: Record<string, DesignElementSpec>;
+  /** Per-viewport expectations; takes precedence over `elements`. */
+  viewports?: Record<string, { elements: Record<string, DesignElementSpec> }>;
+}
+
 export interface DesignContext {
   source: 'figma' | 'screenshot' | 'manual' | 'none';
   values: Record<string, string>;
@@ -6,6 +22,8 @@ export interface DesignContext {
   ref?: string;
   /** Path to a design/Figma frame screenshot for side-by-side comparison. */
   screenshotPath?: string;
+  /** Section-level expected values for 1:1 design parity. */
+  sections?: Record<string, DesignSectionSpec>;
 }
 
 export const DEFAULT_TOLERANCE = { px: 2, fontSizePx: 0.5, lineHeightRatio: 0.05, colorDeltaE: 2.0 };

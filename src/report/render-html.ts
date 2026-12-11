@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { Evidence, Finding, SessionState } from '../types/domain.js';
+import type { CheckResult, Evidence, Finding, SessionState } from '../types/domain.js';
 import { t } from './i18n.js';
 import { groupFindings, type FindingGroup } from './grouping.js';
 
@@ -227,6 +227,110 @@ function scopeHtml(l: ReturnType<typeof t>): string {
   return `<p>${esc(l.scopeBody)}</p><ul>${l.scopePoints.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
 }
 
+interface DesignSectionReport {
+  key: string;
+  name: string;
+  viewport?: string;
+  selector?: string;
+  matched: number;
+  total: number;
+  unknown: number;
+  score?: number;
+  diffs: CheckResult[];
+}
+
+function designParity(state: SessionState): {
+  sections: DesignSectionReport[];
+  findings: Finding[];
+} {
+  const buckets = new Map<
+    string,
+    { name: string; viewport?: string; selector?: string; results: CheckResult[] }
+  >();
+  for (const page of state.session.pages) {
+    for (const result of page.checkResults ?? []) {
+      if (!result.checkId.startsWith('perfect-pixel.design.')) continue;
+      const content = (result.evidence?.[0]?.content ?? {}) as Record<string, any>;
+      const key = String(content.section ?? result.checkId.slice('perfect-pixel.design.'.length));
+      const viewport = typeof content.viewport === 'string' ? content.viewport : undefined;
+      const bucketKey = `${key}|${viewport ?? 'all'}`;
+      const bucket = buckets.get(bucketKey) ?? {
+        name: String(content.sectionName ?? key),
+        viewport,
+        selector: typeof content.selector === 'string' ? content.selector : undefined,
+        results: []
+      };
+      bucket.results.push(result);
+      buckets.set(bucketKey, bucket);
+    }
+  }
+
+  const sections: DesignSectionReport[] = [];
+  for (const [bucketKey, bucket] of buckets) {
+    const key = bucketKey.split('|')[0];
+    const judged = bucket.results.filter((r) => r.status === 'pass' || r.status === 'fail');
+    const matched = judged.filter((r) => r.status === 'pass').length;
+    const diffs = judged.filter((r) => r.status === 'fail');
+    sections.push({
+      key,
+      name: bucket.name,
+      viewport: bucket.viewport,
+      selector: bucket.selector,
+      matched,
+      total: judged.length,
+      unknown: bucket.results.filter((r) => r.status === 'unknown').length,
+      score: judged.length ? Math.round((matched / judged.length) * 100) : undefined,
+      diffs
+    });
+  }
+
+  return {
+    sections: sections.sort((a, b) => (a.score ?? 101) - (b.score ?? 101)),
+    findings: state.findings.filter((f) => f.checkId.startsWith('perfect-pixel.design.'))
+  };
+}
+
+function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string {
+  const parity = designParity(state);
+  if (parity.sections.length === 0) {
+    return `<div class="panel design-empty">
+      <h3>${esc(l.designParity)}</h3>
+      <p>${esc(l.designNotConfigured)}</p>
+      <p class="muted">${esc(l.designHowTo)}</p>
+    </div>`;
+  }
+
+  return parity.sections
+    .map((section) => {
+      const score = section.score === undefined ? '—' : `${section.score}%`;
+      const diffs = section.diffs.length
+        ? `<table class="table diff-table">
+          <thead><tr><th>${esc(l.component)}</th><th>${esc(l.expected)}</th><th>${esc(l.actual)}</th><th>Δ</th></tr></thead>
+          <tbody>${section.diffs
+            .map((d) => {
+              const content = (d.evidence?.[0]?.content ?? {}) as Record<string, any>;
+              return `<tr>
+                <td><code>${esc(content.elementLabel ?? content.element ?? '')}</code><div class="muted">${esc(content.property ?? '')}</div></td>
+                <td>${esc(d.expected)}</td>
+                <td>${esc(d.actual)}</td>
+                <td>${content.delta !== undefined ? esc(content.delta) : '—'}</td>
+              </tr>`;
+            })
+            .join('')}</tbody>
+        </table>`
+        : `<p class="muted">${esc(l.designAllMatch)}</p>`;
+      return `<article class="panel design-section">
+        <div class="design-head">
+          <div><h3>${esc(section.name)}</h3><p class="muted"><code>${esc(section.key)}</code>${section.viewport ? ` · <span class="chip">${esc(section.viewport)}</span>` : ''}</p></div>
+          <div class="design-score"><strong>${score}</strong><span>${section.matched}/${section.total} ${esc(l.matched)}${section.unknown ? ` · ${section.unknown} unknown` : ''}</span></div>
+        </div>
+        <div class="progress" aria-hidden="true"><span style="width:${section.score ?? 0}%"></span></div>
+        ${diffs}
+      </article>`;
+    })
+    .join('');
+}
+
 function reportDataJson(state: SessionState, groups: FindingGroup[]): string {
   const data = {
     session: state.session.id,
@@ -254,21 +358,24 @@ function reportDataJson(state: SessionState, groups: FindingGroup[]): string {
 
 export function renderHtml(state: SessionState): string {
   const l = t(state.report.language);
-  const groups = groupFindings(state.findings);
+  const parity = designParity(state);
+  const contentFindings = state.findings.filter((f) => !f.checkId.startsWith('perfect-pixel.design.'));
+  const groups = groupFindings(contentFindings);
   const counts: Record<string, number> = { blocker: 0, major: 0, minor: 0 };
-  for (const f of state.findings) counts[f.severity] = (counts[f.severity] ?? 0) + 1;
+  for (const f of contentFindings) counts[f.severity] = (counts[f.severity] ?? 0) + 1;
   const occurrences = groups.reduce((sum, g) => sum + g.count, 0);
   const pagesCompleted = state.session.pages.filter((p) => p.status === 'completed').length;
   const pagesFailed = state.session.pages.filter((p) => p.status === 'failed').length;
   const categories = Array.from(new Set(groups.map((g) => g.category)));
   const pageIds = Array.from(new Set(groups.flatMap((g) => g.pageIds)));
   const viewports = Array.from(new Set(groups.flatMap((g) => g.viewports)));
-  const statuses = Array.from(new Set(state.findings.map((f) => f.status)));
+  const statuses = Array.from(new Set(contentFindings.map((f) => f.status)));
   const designFallback = state.session.designSource?.fallbackUsed === true;
 
-  const designBanner = designFallback
-    ? `<div class="banner warn"><strong>NEEDS_REVIEW</strong> ${esc(l.designNotEvaluated)}</div>`
-    : '';
+  const designBanner =
+    designFallback && parity.sections.length === 0
+      ? `<div class="banner warn"><strong>NEEDS_REVIEW</strong> ${esc(l.designNotEvaluated)}</div>`
+      : '';
 
   const topGroups = groups.slice(0, 8);
   const topRows = topGroups
@@ -385,6 +492,15 @@ summary{cursor:pointer;color:var(--muted);font-size:.84rem}
 .check{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);font-size:.86rem}
 .check input{margin-top:3px}
 .scope ul{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:.88rem}
+.design-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.design-head h3{margin:0 0 2px}
+.design-score{text-align:right;min-width:100px}
+.design-score strong{display:block;font-size:1.7rem;letter-spacing:-.02em}
+.design-score span{color:var(--muted);font-size:.76rem}
+.progress{height:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:12px 0 14px}
+.progress span{display:block;height:100%;background:var(--accent)}
+.diff-table td{white-space:normal}
+.design-empty{max-width:760px}
 .lightbox{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
 .lightbox[hidden]{display:none}
 .lightbox img{max-width:94vw;max-height:84vh;border-radius:10px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -411,6 +527,7 @@ footer{padding:28px;text-align:center;color:var(--muted);font-size:.8rem}
 <nav class="tabs" aria-label="Report sections">
   <button class="active" data-tab="overview">${esc(l.overview)}</button>
   <button data-tab="findings">${esc(l.rootCauses)} (${groups.length})</button>
+  <button data-tab="design">${esc(l.designParity)} (${parity.sections.length})</button>
   <button data-tab="pages">${esc(l.pages)} (${state.session.pages.length})</button>
   <button data-tab="retest">${esc(l.retest)} (${(state.retestRounds ?? []).length})</button>
   <button data-tab="scope">${esc(l.scope)}</button>
@@ -476,6 +593,8 @@ footer{padding:28px;text-align:center;color:var(--muted);font-size:.8rem}
       <table class="table"><thead><tr><th>${esc(l.page)}</th><th>${esc(l.status)}</th><th>${esc(l.viewport)}</th><th>${esc(l.url)}</th><th>${esc(l.findingsCount)}</th></tr></thead><tbody>${pagesRows(state)}</tbody></table>
     </div>
   </section>
+
+  <section id="design" hidden>${designParityHtml(state, l)}</section>
 
   <section id="retest" hidden><div class="panel"><h3>${esc(l.retest)}</h3>${retestHtml(state, l)}</div></section>
   <section id="scope" hidden><div class="panel scope"><h3>${esc(l.scopeTitle)}</h3>${scopeHtml(l)}</div></section>
