@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Actions fixture</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 16px; }
+      [hidden] { display: none !important; }
+      #quickview-modal, #cart-drawer, #menu {
+        border: 1px solid #333; padding: 12px; margin-top: 12px; background: #f6f6f6;
+      }
+      #late-panel { margin-top: 12px; }
+      .spacer { height: 1200px; }
+    </style>
+  </head>
+  <body>
+    <h1>Actions fixture</h1>
+
+    <button type="button" data-quickview>Quick view</button>
+    <div id="quickview-modal" hidden role="dialog" aria-label="Quick view">
+      <p>Quick view content</p>
+      <button type="button" data-close-modal>Close</button>
+    </div>
+
+    <form action="/cart/add" method="post" onsubmit="return false">
+      <label for="size">Size</label>
+      <select id="size" name="Size" data-size>
+        <option value="1001">S</option>
+        <option value="1002">M</option>
+        <option value="1003">L</option>
+      </select>
+      <span data-price>$19.00</span>
+      <button type="button" data-add-to-cart>Add to cart</button>
+    </form>
+
+    <div id="cart-drawer" hidden role="dialog" aria-label="Cart">
+      <p>Cart drawer</p>
+      <button type="button" data-close>Close</button>
+    </div>
+
+    <button type="button" data-menu>Menu</button>
+    <nav id="menu" hidden>Menu links</nav>
+
+    <button type="button" data-navigate>Open with URL change</button>
+    <div id="nav-panel" hidden>Navigated panel</div>
+
+    <div class="spacer"></div>
+    <div id="late-host"></div>
+    <div id="late-panel" hidden>Late panel</div>
+
+    <script>
+      var modal = document.getElementById('quickview-modal');
+      var drawer = document.getElementById('cart-drawer');
+      var menu = document.getElementById('menu');
+      var lastTrigger = null;
+
+      function open(el, trigger) {
+        lastTrigger = trigger || null;
+        el.hidden = false;
+        var focusable = el.querySelector('button');
+        if (focusable) focusable.focus();
+      }
+      function close(el) {
+        el.hidden = true;
+        if (lastTrigger) {
+          lastTrigger.focus();
+          lastTrigger = null;
+        }
+      }
+
+      document.querySelector('[data-quickview]').addEventListener('click', function () {
+        open(modal, this);
+      });
+      document.querySelector('[data-close-modal]').addEventListener('click', function () {
+        close(modal);
+      });
+
+      document.querySelector('[data-size]').addEventListener('change', function () {
+        var price = document.querySelector('[data-price]');
+        price.textContent = this.value === '1002' ? '$29.00' : this.value === '1003' ? '$39.00' : '$19.00';
+      });
+
+      document.querySelector('[data-add-to-cart]').addEventListener('click', function () {
+        open(drawer, this);
+      });
+      document.querySelector('[data-close]').addEventListener('click', function () {
+        close(drawer);
+      });
+
+      document.querySelector('[data-menu]').addEventListener('click', function () {
+        open(menu, this);
+      });
+
+      document.querySelector('[data-navigate]').addEventListener('click', function () {
+        history.pushState({}, '', '/actions?changed=1');
+        document.getElementById('nav-panel').hidden = false;
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        if (!modal.hidden) close(modal);
+        if (!drawer.hidden) close(drawer);
+        if (!menu.hidden) close(menu);
+      });
+
+      // Hydration: the late trigger only exists after 1.5 s.
+      window.setTimeout(function () {
+        var late = document.createElement('button');
+        late.type = 'button';
+        late.setAttribute('data-late', '');
+        late.textContent = 'Late trigger';
+        document.getElementById('late-host').appendChild(late);
+        late.addEventListener('click', function () {
+          document.getElementById('late-panel').hidden = false;
+        });
+      }, 1500);
+    </script>
+  </body>
+</html>

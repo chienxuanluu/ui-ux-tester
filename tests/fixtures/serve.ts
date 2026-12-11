@@ -10,7 +10,9 @@ const routes: Record<string, string> = {
   '/': 'home.html',
   '/home': 'home.html',
   '/collection': 'collection.html',
-  '/unstable': 'unstable-element.html'
+  '/unstable': 'unstable-element.html',
+  '/actions': 'actions.html',
+  '/actions-broken': 'actions-broken.html'
 };
 
 export interface FixtureServer {

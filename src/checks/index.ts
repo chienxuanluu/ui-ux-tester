@@ -9,6 +9,8 @@ import { checkDomW3c } from './dom-w3c.js';
 import { checkA11y } from './a11y.js';
 import { checkKeyboardFocus } from './a11y-interaction.js';
 import { checkSpelling } from './spelling.js';
+import { checkActions } from './actions.js';
+import type { ActionPlan } from '../config/action-plan.js';
 
 export interface RunPageChecksOptions {
   groups?: CheckGroup[];
@@ -17,6 +19,8 @@ export interface RunPageChecksOptions {
   state?: Record<string, unknown>;
   design?: DesignContext;
   evidenceDir?: string;
+  actions?: ActionPlan;
+  pagePath?: string;
 }
 
 export async function runPageChecks(
@@ -83,10 +87,28 @@ export async function runPageChecks(
     );
   }
 
+  // Actions mutate the DOM, so they run last: after every measurement group and
+  // after design parity.
+  if (groups.includes('actions') && opts.actions) {
+    const pagePath = opts.pagePath ?? new URL(page.url()).pathname;
+    await runGroup('actions', () =>
+      checkActions(page, pageId, catalogue, {
+        actions: opts.actions!,
+        pagePath,
+        evidenceDir: opts.evidenceDir,
+        viewport
+      })
+    );
+  }
+
   // Surface catalogue Phase 1 rules that were not covered (e.g. manual keyboard/focus checks)
   // so the report shows coverage gaps instead of silently omitting them.
   const covered = new Set(results.map((r) => r.checkId));
+  // Action rules are driven by the tester's plan; when the plan ran for this
+  // page, rules with no matching action are intentionally silent, not missing.
+  const actionsRan = groups.includes('actions') && opts.actions !== undefined;
   for (const rule of catalogue.rules.filter((r) => r.phase === 1 && groups.includes(r.group))) {
+    if (rule.group === 'actions' && actionsRan) continue;
     if (!covered.has(rule.id)) {
       results.push({
         id: `${pageId}-${rule.id}-not_run`,

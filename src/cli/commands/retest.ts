@@ -10,6 +10,7 @@ import { renderHtml } from '../../report/render-html.js';
 import { sessionDir } from '../../report/state-store.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadActionPlan, assertPlanPages, type ActionPlan } from '../../config/action-plan.js';
 export async function retestCommand(opts: Record<string, any>): Promise<number> {
   const outputRoot = opts.outputDir ?? process.cwd();
   const state = loadState(opts.session, outputRoot);
@@ -23,10 +24,36 @@ export async function retestCommand(opts: Record<string, any>): Promise<number> 
     return 0;
   }
 
+  // Action findings can only be retested with the plan that declares them;
+  // silently re-running without it would turn a broken action into a false pass.
+  let actionPlan: ActionPlan | undefined;
+  if (targets.some((f) => f.checkId.startsWith('actions.'))) {
+    const planPath = opts.actions ?? state.session.actionPlan?.path;
+    if (!planPath) {
+      console.error(
+        'Action finding retest requires the action plan: pass --actions <path> or rerun ' +
+          'the original run with --actions so the session records it.'
+      );
+      return 2;
+    }
+    try {
+      actionPlan = loadActionPlan(planPath);
+      assertPlanPages(
+        actionPlan,
+        state.session.pages.map((p) => new URL(p.url).pathname)
+      );
+    } catch (err) {
+      console.error((err as Error).message);
+      return 2;
+    }
+  }
+
   const session = await launchBrowser(resolveLaunchOptions(opts));
   const storePassword = readStorePassword(
     opts.environment ?? state.session.previewSource.environment
   );
+  const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
+  fs.mkdirSync(evidenceDir, { recursive: true });
   const roundId = `retest-${Date.now()}`;
   const results: any[] = [];
   let needsConfirm = false;
@@ -43,7 +70,14 @@ export async function retestCommand(opts: Record<string, any>): Promise<number> 
         page,
         finding.pageId,
         catalogue,
-        { groups: [finding.checkId.split('.')[0] as any], viewport, sessionId: state.session.id }
+        {
+          groups: [finding.checkId.split('.')[0] as any],
+          viewport,
+          sessionId: state.session.id,
+          actions: actionPlan,
+          pagePath: new URL(url).pathname,
+          evidenceDir
+        }
       );
       await close();
 

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Broken actions fixture</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 16px; }
+      [hidden] { display: none !important; }
+      .spacer { height: 800px; }
+    </style>
+  </head>
+  <body>
+    <h1>Broken actions fixture</h1>
+
+    <!-- Click does nothing. -->
+    <button type="button" data-broken-quickview>Quick view (broken)</button>
+    <div id="never-opens" hidden>Never shown</div>
+
+    <!-- Opens, but the close button does nothing. -->
+    <button type="button" data-broken-drawer>Open stuck drawer</button>
+    <div id="stuck-drawer" hidden role="dialog" aria-label="Stuck drawer">
+      <p>Stuck drawer</p>
+      <button type="button" data-broken-close>Close</button>
+    </div>
+
+    <!-- Closes with Escape but never returns focus. -->
+    <button type="button" data-focusless>Quick view (focus lost)</button>
+    <div id="focusless-modal" hidden role="dialog" aria-label="Focusless modal">
+      <button type="button" data-focusless-close>Close</button>
+    </div>
+
+    <!-- Select that changes nothing. -->
+    <label for="broken-size">Size</label>
+    <select id="broken-size" data-broken-size>
+      <option value="1001">S</option>
+      <option value="1002">M</option>
+    </select>
+    <span data-price>$19.00</span>
+
+    <!-- Unusable triggers. -->
+    <button type="button" data-disabled disabled>Disabled trigger</button>
+    <button type="button" data-hidden style="display: none">Hidden trigger</button>
+
+    <!-- Detaches on pointerdown so the interaction throws. -->
+    <button type="button" data-throw>Throwing trigger</button>
+
+    <div class="spacer"></div>
+
+    <script>
+      var stuck = document.getElementById('stuck-drawer');
+      var focusless = document.getElementById('focusless-modal');
+      var focuslessTrigger = document.querySelector('[data-focusless]');
+
+      document.querySelector('[data-broken-drawer]').addEventListener('click', function () {
+        stuck.hidden = false;
+      });
+      document.querySelector('[data-broken-close]').addEventListener('click', function () {
+        // Intentionally broken: does not close.
+      });
+
+      focuslessTrigger.addEventListener('click', function () {
+        focusless.hidden = false;
+        focusless.querySelector('button').focus();
+      });
+      document.querySelector('[data-focusless-close]').addEventListener('click', function () {
+        focusless.hidden = true;
+        // Intentionally broken: focus is not returned to the trigger.
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !focusless.hidden) {
+          focusless.hidden = true;
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        }
+      });
+
+      document.querySelector('[data-throw]').addEventListener('pointerdown', function () {
+        this.remove();
+      });
+    </script>
+  </body>
+</html>

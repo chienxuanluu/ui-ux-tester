@@ -1,10 +1,14 @@
-import { loadState, saveState } from '../../report/state-store.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadState, saveState, sessionDir } from '../../report/state-store.js';
 import { loadCatalogue } from '../../standards/catalogue-loader.js';
 import { launchBrowser, newPage, gotoPage, resolveLaunchOptions } from '../../browser/playwright-manager.js';
 import { runPageChecks } from '../../checks/index.js';
 import { mergeFindings } from '../../orchestrator/merge.js';
 import { resolveViewports } from '../../config/session-config.js';
 import { readStorePassword } from '../../config/theme-toml.js';
+import { loadActionPlan, assertPlanPages, type ActionPlan } from '../../config/action-plan.js';
+import { captureFindingEvidence } from '../../browser/evidence-capture.js';
 import type { CheckGroup } from '../../types/domain.js';
 
 export async function checkCommand(opts: Record<string, any>): Promise<number> {
@@ -20,6 +24,25 @@ export async function checkCommand(opts: Record<string, any>): Promise<number> {
     opts.environment ?? state.session.previewSource.environment
   );
 
+  let actionPlan: ActionPlan | undefined;
+  if (opts.actions) {
+    try {
+      actionPlan = loadActionPlan(opts.actions);
+      assertPlanPages(
+        actionPlan,
+        state.session.pages.length
+          ? state.session.pages.map((p) => new URL(p.url).pathname)
+          : [new URL(url).pathname]
+      );
+    } catch (err) {
+      console.error((err as Error).message);
+      return 2;
+    }
+    if (!groups.includes('actions')) groups.push('actions');
+  }
+  const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
+  fs.mkdirSync(evidenceDir, { recursive: true });
+
   const session = await launchBrowser(resolveLaunchOptions(opts));
   try {
     const { page, close } = await newPage(session, viewport);
@@ -27,8 +50,14 @@ export async function checkCommand(opts: Record<string, any>): Promise<number> {
     const { findings } = await runPageChecks(page, opts.page, catalogue, {
       groups,
       viewport,
-      sessionId: state.session.id
+      sessionId: state.session.id,
+      actions: actionPlan,
+      pagePath: new URL(url).pathname,
+      evidenceDir
     });
+    for (const finding of findings) {
+      await captureFindingEvidence(page, finding, { evidenceDir, viewport });
+    }
     mergeFindings(state, findings);
     saveState(state, outputRoot);
     await close();

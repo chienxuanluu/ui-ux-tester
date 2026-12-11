@@ -18,6 +18,7 @@ import { renderMarkdown } from '../../report/render-md.js';
 import type { CheckResult, Finding, Page, Viewport } from '../../types/domain.js';
 import type { DesignContext } from '../../design/compare.js';
 import { loadFigmaDesign } from '../../design/figma-adapter.js';
+import { loadActionPlan, assertPlanPages, type ActionPlan } from '../../config/action-plan.js';
 import { makeEvidence } from '../../browser/evidence.js';
 import { captureFindingEvidence } from '../../browser/evidence-capture.js';
 
@@ -68,6 +69,19 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
     return 2;
   }
 
+  // The action plan is validated before any browser or theme process starts.
+  let actionPlan: ActionPlan | undefined;
+  if (opts.actions) {
+    try {
+      actionPlan = loadActionPlan(opts.actions);
+      assertPlanPages(actionPlan, cfg.pages);
+    } catch (err) {
+      console.error((err as Error).message);
+      return 2;
+    }
+    if (!cfg.groups.includes('actions')) cfg.groups.push('actions');
+  }
+
   let previewUrl = cfg.previewUrl ?? '';
   let themeSub: any = null;
   let storePassword: string | undefined;
@@ -91,6 +105,12 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
     }
 
     state = createSessionState(cfg, previewUrl);
+    if (actionPlan) {
+      state.session.actionPlan = { path: opts.actions, actionCount: actionPlan.actions.length };
+      if (!state.report.phaseCoverage.phase1.includes('actions')) {
+        state.report.phaseCoverage.phase1.push('actions');
+      }
+    }
 
     // Design context: explicit JSON file wins; otherwise try Figma adapter (fallback when no MCP client).
     if (opts.designContext) {
@@ -148,7 +168,9 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
           viewport: task.viewport,
           sessionId: state.session.id,
           design,
-          evidenceDir
+          evidenceDir,
+          actions: actionPlan,
+          pagePath: new URL(task.url).pathname
         });
 
         // Capture focused evidence first (element crop + annotated context), then the
