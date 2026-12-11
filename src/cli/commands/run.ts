@@ -27,6 +27,26 @@ function joinUrl(base: string, pagePath: string): string {
   return b + p;
 }
 
+export function buildPageTasks(
+  pagePaths: string[],
+  viewports: Viewport[],
+  previewUrl: string
+): Array<{ pageId: string; url: string; viewport: Viewport }> {
+  const tasks: Array<{ pageId: string; url: string; viewport: Viewport }> = [];
+  const seen = new Set<string>();
+  for (const pagePath of pagePaths) {
+    const url = joinUrl(previewUrl, pagePath);
+    const pageId = pagePath.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'home';
+    for (const viewport of viewports) {
+      const key = `${pageId}|${url}|${viewport.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      tasks.push({ pageId, url, viewport });
+    }
+  }
+  return tasks;
+}
+
 export async function runCommand(opts: Record<string, any>): Promise<number> {
   const cfg = parseConfig(opts);
   const outputRoot = opts.outputDir ?? process.cwd();
@@ -102,12 +122,7 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
   try {
     // One task per page × viewport. Concurrency is bounded by both maxPages and
     // maxContexts so a large --max-pages value cannot exceed the browser budget.
-    const tasks: Array<{ pageId: string; url: string; viewport: Viewport }> = [];
-    for (const pagePath of cfg.pages) {
-      const url = joinUrl(previewUrl, pagePath);
-      const pageId = pagePath.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'home';
-      for (const viewport of viewports) tasks.push({ pageId, url, viewport });
-    }
+    const tasks = buildPageTasks(cfg.pages, viewports, previewUrl);
     const caps = resolveConcurrency({ maxPages: cfg.maxPages, maxContexts: cfg.maxContexts });
     const limit = Math.max(1, Math.min(caps.maxPages, caps.maxContexts));
 
