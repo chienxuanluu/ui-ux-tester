@@ -231,7 +231,11 @@ interface DesignSectionReport {
   key: string;
   name: string;
   viewport?: string;
+  target?: string;
+  sourceFile?: string;
   selector?: string;
+  liveShot?: string;
+  designShot?: string;
   matched: number;
   total: number;
   unknown: number;
@@ -245,7 +249,16 @@ function designParity(state: SessionState): {
 } {
   const buckets = new Map<
     string,
-    { name: string; viewport?: string; selector?: string; results: CheckResult[] }
+    {
+      name: string;
+      viewport?: string;
+      target?: string;
+      sourceFile?: string;
+      selector?: string;
+      liveShot?: string;
+      designShot?: string;
+      results: CheckResult[];
+    }
   >();
   for (const page of state.session.pages) {
     for (const result of page.checkResults ?? []) {
@@ -253,14 +266,22 @@ function designParity(state: SessionState): {
       const content = (result.evidence?.[0]?.content ?? {}) as Record<string, any>;
       const key = String(content.section ?? result.checkId.slice('perfect-pixel.design.'.length));
       const viewport = typeof content.viewport === 'string' ? content.viewport : undefined;
-      const bucketKey = `${key}|${viewport ?? 'all'}`;
+      const target = typeof content.target === 'string' ? content.target : undefined;
+      const bucketKey = `${key}|${viewport ?? 'all'}|${target ?? 'all'}`;
       const bucket = buckets.get(bucketKey) ?? {
         name: String(content.sectionName ?? key),
         viewport,
+        target,
+        sourceFile: typeof content.sourceFile === 'string' ? content.sourceFile : undefined,
         selector: typeof content.selector === 'string' ? content.selector : undefined,
         results: []
       };
       bucket.results.push(result);
+      for (const evidence of result.evidence ?? []) {
+        const evidenceContent = (evidence.content ?? {}) as Record<string, any>;
+        if (evidenceContent.kind === 'section-live' && evidence.path) bucket.liveShot = evidence.path;
+        if (evidenceContent.kind === 'section-design' && evidence.path) bucket.designShot = evidence.path;
+      }
       buckets.set(bucketKey, bucket);
     }
   }
@@ -271,14 +292,23 @@ function designParity(state: SessionState): {
     const judged = bucket.results.filter((r) => r.status === 'pass' || r.status === 'fail');
     const matched = judged.filter((r) => r.status === 'pass').length;
     const diffs = judged.filter((r) => r.status === 'fail');
+    const unknown = bucket.results.filter((result) => {
+      if (result.status !== 'unknown') return false;
+      const content = (result.evidence?.[0]?.content ?? {}) as Record<string, any>;
+      return content.property !== 'section-screenshot';
+    }).length;
     sections.push({
       key,
       name: bucket.name,
       viewport: bucket.viewport,
+      target: bucket.target,
+      sourceFile: bucket.sourceFile,
       selector: bucket.selector,
+      liveShot: bucket.liveShot,
+      designShot: bucket.designShot,
       matched,
       total: judged.length,
-      unknown: bucket.results.filter((r) => r.status === 'unknown').length,
+      unknown,
       score: judged.length ? Math.round((matched / judged.length) * 100) : undefined,
       diffs
     });
@@ -288,6 +318,17 @@ function designParity(state: SessionState): {
     sections: sections.sort((a, b) => (a.score ?? 101) - (b.score ?? 101)),
     findings: state.findings.filter((f) => f.checkId.startsWith('perfect-pixel.design.'))
   };
+}
+
+function pathShot(filePath: string | undefined, label: string): string {
+  if (!filePath) return '';
+  const rel = `evidence/${path.basename(filePath)}`;
+  return `<figure class="shot">
+    <button type="button" class="shot-open" data-full="${esc(rel)}" data-caption="${esc(label)}">
+      <img src="${esc(rel)}" alt="${esc(label)}" loading="lazy" />
+    </button>
+    <figcaption><span class="shot-label">${esc(label)}</span></figcaption>
+  </figure>`;
 }
 
 function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string {
@@ -300,7 +341,21 @@ function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string 
     </div>`;
   }
 
-  return parity.sections
+  const targets = Array.from(new Set(parity.sections.map((section) => section.target ?? 'All')));
+  const targetBar =
+    targets.length > 1
+      ? `<div class="design-targets">
+        <button type="button" class="active" data-design-target="">${esc(l.all)}</button>
+        ${targets
+          .map(
+            (target) =>
+              `<button type="button" data-design-target="${esc(target)}">${esc(target)}</button>`
+          )
+          .join('')}
+      </div>`
+      : '';
+
+  const cards = parity.sections
     .map((section) => {
       const score = section.score === undefined ? '—' : `${section.score}%`;
       const diffs = section.diffs.length
@@ -309,8 +364,9 @@ function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string 
           <tbody>${section.diffs
             .map((d) => {
               const content = (d.evidence?.[0]?.content ?? {}) as Record<string, any>;
+              const text = content.text ? ` "${String(content.text).slice(0, 80)}"` : '';
               return `<tr>
-                <td><code>${esc(content.elementLabel ?? content.element ?? '')}</code><div class="muted">${esc(content.property ?? '')}</div></td>
+                <td><code>${esc(content.elementLabel ?? content.element ?? '')}${esc(text)}</code><div class="muted">${esc(content.property ?? '')}</div></td>
                 <td>${esc(d.expected)}</td>
                 <td>${esc(d.actual)}</td>
                 <td>${content.delta !== undefined ? esc(content.delta) : '—'}</td>
@@ -319,16 +375,27 @@ function designParityHtml(state: SessionState, l: ReturnType<typeof t>): string 
             .join('')}</tbody>
         </table>`
         : `<p class="muted">${esc(l.designAllMatch)}</p>`;
-      return `<article class="panel design-section">
+      const compare =
+        section.liveShot || section.designShot
+          ? `<div class="evidence-grid design-compare">
+            ${pathShot(section.liveShot, l.liveShot)}
+            ${pathShot(section.designShot, l.designShot)}
+            ${!section.designShot ? `<p class="muted">${esc(l.designScreenshotMissing)}</p>` : ''}
+          </div>`
+          : '';
+      return `<article class="panel design-section" data-design-target="${esc(section.target ?? '')}">
         <div class="design-head">
-          <div><h3>${esc(section.name)}</h3><p class="muted"><code>${esc(section.key)}</code>${section.viewport ? ` · <span class="chip">${esc(section.viewport)}</span>` : ''}</p></div>
+          <div><h3>${esc(section.name)}</h3><p class="muted"><code>${esc(section.key)}</code>${section.target ? ` · <span class="chip">${esc(section.target)}</span>` : ''}${section.viewport ? ` · <span class="chip">${esc(section.viewport)}</span>` : ''}${section.sourceFile ? ` · <code>${esc(section.sourceFile)}</code>` : ''}</p></div>
           <div class="design-score"><strong>${score}</strong><span>${section.matched}/${section.total} ${esc(l.matched)}${section.unknown ? ` · ${section.unknown} unknown` : ''}</span></div>
         </div>
         <div class="progress" aria-hidden="true"><span style="width:${section.score ?? 0}%"></span></div>
+        ${compare}
         ${diffs}
       </article>`;
     })
     .join('');
+
+  return `${targetBar}${cards}`;
 }
 
 function reportDataJson(state: SessionState, groups: FindingGroup[]): string {
@@ -493,6 +560,10 @@ summary{cursor:pointer;color:var(--muted);font-size:.84rem}
 .check input{margin-top:3px}
 .scope ul{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:.88rem}
 .design-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.design-targets{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.design-targets button{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 11px;font-size:.8rem;cursor:pointer}
+.design-targets button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.design-compare{margin:10px 0}
 .design-head h3{margin:0 0 2px}
 .design-score{text-align:right;min-width:100px}
 .design-score strong{display:block;font-size:1.7rem;letter-spacing:-.02em}
@@ -660,6 +731,15 @@ footer{padding:28px;text-align:center;color:var(--muted);font-size:.8rem}
   document.getElementById('lightboxClose').addEventListener('click',closeLb);
   lb.addEventListener('click',function(e){if(e.target===lb)closeLb();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!lb.hidden)closeLb();});
+  var targetButtons=document.querySelectorAll('.design-targets button');
+  targetButtons.forEach(function(btn){btn.addEventListener('click',function(){
+    targetButtons.forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active');
+    var target=btn.dataset.designTarget||'';
+    document.querySelectorAll('.design-section').forEach(function(el){
+      el.hidden=!!target&&el.dataset.designTarget!==target;
+    });
+  });});
   document.querySelectorAll('.copy-btn').forEach(function(btn){btn.addEventListener('click',function(){
     var text=btn.dataset.copy||'';
     function done(){var old=btn.textContent;btn.textContent='${esc(l.copied)}';setTimeout(function(){btn.textContent=old;},1400);}

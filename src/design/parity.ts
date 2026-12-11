@@ -1,5 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { Locator, Page } from 'playwright';
-import type { CheckResult, Severity, Viewport } from '../types/domain.js';
+import type { CheckResult, Evidence, Severity, Viewport } from '../types/domain.js';
 import { makeEvidence } from '../browser/evidence.js';
 import type { DesignContext, DesignElementSpec, DesignSectionSpec } from './compare.js';
 
@@ -7,6 +9,8 @@ export interface DesignParitySection {
   key: string;
   name: string;
   selector?: string;
+  target?: string;
+  sourceFile?: string;
   matched: number;
   total: number;
   score?: number;
@@ -33,7 +37,8 @@ const NUMERIC_TOLERANCE: Record<string, number> = {
   gap: 2,
   width: 2,
   height: 2,
-  borderRadius: 1
+  borderRadius: 1,
+  spacingAfter: 2
 };
 
 function px(value: unknown): number | undefined {
@@ -76,6 +81,16 @@ function compareProperty(
   const actualText = String(actual ?? '');
   if (actual === undefined) {
     return { supported: false, match: false, expectedText, actualText: 'not measured' };
+  }
+
+  if (property === 'text') {
+    const normalize = (value: string): string => value.replace(/\s+/g, ' ').trim();
+    return {
+      supported: true,
+      match: normalize(expectedText) === normalize(actualText),
+      expectedText,
+      actualText
+    };
   }
 
   if (property === 'fontFamily') {
@@ -161,6 +176,7 @@ async function measureElement(element: Locator): Promise<Record<string, string>>
       backgroundColor: cs.backgroundColor,
       textTransform: cs.textTransform,
       textAlign: cs.textAlign,
+      text: ((el.innerText || el.textContent || '') as string).replace(/\s+/g, ' ').trim().slice(0, 160),
       paddingTop: cs.paddingTop,
       paddingRight: cs.paddingRight,
       paddingBottom: cs.paddingBottom,
@@ -207,6 +223,20 @@ async function resolveSectionSelector(
   return undefined;
 }
 
+async function sectionGap(section: Locator): Promise<number | undefined> {
+  return section.evaluate((el) => {
+    const sections = Array.from(
+      document.querySelectorAll('[id^="shopify-section-"],[data-section-id]')
+    );
+    const index = sections.indexOf(el);
+    const next = index >= 0 ? sections[index + 1] : null;
+    if (!next) return undefined;
+    const a = el.getBoundingClientRect();
+    const b = next.getBoundingClientRect();
+    return Math.max(0, Math.round(b.top - a.bottom));
+  });
+}
+
 /**
  * Compare live section/element computed styles against expected design values.
  * No design values means no parity result: this function never fabricates them.
@@ -215,7 +245,8 @@ export async function checkDesignParity(
   page: Page,
   pageId: string,
   viewport: Viewport,
-  design: DesignContext
+  design: DesignContext,
+  opts: { evidenceDir?: string } = {}
 ): Promise<DesignParityOutput> {
   const results: CheckResult[] = [];
   const sections: DesignParitySection[] = [];
@@ -223,6 +254,9 @@ export async function checkDesignParity(
 
   for (const [sectionKey, spec] of Object.entries(specs)) {
     const sectionName = spec.name ?? sectionKey;
+    const target =
+      spec.viewports?.[viewport.name]?.target ?? spec.target ?? `${pageId} ${viewport.name}`;
+    const sourceFile = spec.sourceFile;
     const sectionSelector = await resolveSectionSelector(page, sectionKey, spec);
     if (!sectionSelector) {
       results.push({
@@ -240,6 +274,8 @@ export async function checkDesignParity(
               section: sectionKey,
               sectionName,
               sectionSelector: spec.selector,
+              target,
+              sourceFile,
               viewport: viewport.name,
               property: 'section'
             },
@@ -249,7 +285,16 @@ export async function checkDesignParity(
         standardRef: design.ref ?? 'design-context',
         severity: 'major'
       });
-      sections.push({ key: sectionKey, name: sectionName, selector: spec.selector, matched: 0, total: 0, diffs: [] });
+      sections.push({
+        key: sectionKey,
+        name: sectionName,
+        selector: spec.selector,
+        target,
+        sourceFile,
+        matched: 0,
+        total: 0,
+        diffs: []
+      });
       continue;
     }
 
@@ -282,6 +327,8 @@ export async function checkDesignParity(
                   element: elementKey,
                   elementLabel,
                   selector: `${sectionSelector} ${elementSpec.selector}`,
+                  target,
+                  sourceFile,
                   viewport: viewport.name,
                   property,
                   expected: String(expected),
@@ -298,6 +345,8 @@ export async function checkDesignParity(
       }
 
       const styles = await measureElement(element);
+      const text = styles.text ?? '';
+      const textSnippet = text ? ` "${text.slice(0, 60)}"` : '';
       for (const [property, expected] of expectedProperties) {
         const actual = styles[property];
         const cmp = compareProperty(property, expected, actual, styles, elementSpec.tolerance?.[property]);
@@ -306,7 +355,7 @@ export async function checkDesignParity(
           checkId: `perfect-pixel.design.${sectionKey}`,
           pageId,
           status: cmp.supported ? (cmp.match ? 'pass' : 'fail') : 'unknown',
-          title: `${sectionName}: ${elementLabel} ${property}`,
+          title: `${sectionName}: ${elementLabel}${textSnippet} ${property}`,
           expected: cmp.expectedText,
           actual: cmp.actualText,
           evidence: [
@@ -319,8 +368,11 @@ export async function checkDesignParity(
                 elementLabel,
                 componentKey: `${sectionKey} > ${elementKey}`,
                 selector: `${sectionSelector} ${elementSpec.selector}`,
+                target,
+                sourceFile,
                 viewport: viewport.name,
                 property,
+                text,
                 expected: cmp.expectedText,
                 actual: cmp.actualText,
                 delta: cmp.delta,
@@ -335,6 +387,136 @@ export async function checkDesignParity(
       }
     }
 
+    const spacingExpected =
+      spec.viewports?.[viewport.name]?.spacingAfter ?? spec.spacingAfter;
+    if (spacingExpected !== undefined && String(spacingExpected).trim() !== '') {
+      const gap = await sectionGap(section);
+      if (gap === undefined) {
+        sectionResults.push({
+          id: `${pageId}-design-${sectionKey}-spacingAfter`,
+          checkId: `perfect-pixel.design.${sectionKey}`,
+          pageId,
+          status: 'unknown',
+          title: `${sectionName}: spacing to next section not measured`,
+          expected: String(spacingExpected),
+          actual: 'next section not found',
+          evidence: [
+            makeEvidence(
+              'computed',
+              {
+                section: sectionKey,
+                sectionName,
+                target,
+                sourceFile,
+                viewport: viewport.name,
+                property: 'spacingAfter',
+                expected: String(spacingExpected),
+                actual: 'next section not found'
+              },
+              { viewport }
+            )
+          ],
+          standardRef: design.ref ?? 'design-context',
+          severity: 'major'
+        });
+      } else {
+        const actual = `${gap}px`;
+        const cmp = compareProperty('spacingAfter', spacingExpected, actual, {});
+        sectionResults.push({
+          id: `${pageId}-design-${sectionKey}-spacingAfter`,
+          checkId: `perfect-pixel.design.${sectionKey}`,
+          pageId,
+          status: cmp.match ? 'pass' : 'fail',
+          title: `${sectionName}: spacing to next section`,
+          expected: cmp.expectedText,
+          actual: cmp.actualText,
+          evidence: [
+            makeEvidence(
+              'computed',
+              {
+                section: sectionKey,
+                sectionName,
+                target,
+                sourceFile,
+                viewport: viewport.name,
+                property: 'spacingAfter',
+                expected: cmp.expectedText,
+                actual: cmp.actualText,
+                delta: cmp.delta,
+                match: cmp.match
+              },
+              { viewport }
+            )
+          ],
+          standardRef: design.ref ?? 'design-context',
+          severity: 'major'
+        });
+      }
+    }
+
+    if (opts.evidenceDir) {
+      fs.mkdirSync(opts.evidenceDir, { recursive: true });
+      const safeKey = sectionKey.replace(/[^a-z0-9._-]+/gi, '-');
+      const livePath = path.join(
+        opts.evidenceDir,
+        `design-section-${pageId}-${safeKey}-${viewport.name}.png`
+      );
+      const liveOk = await section
+        .screenshot({ path: livePath, timeout: 5000 })
+        .then(() => true)
+        .catch(() => false);
+      let designPath: string | undefined;
+      const designScreenshot =
+        spec.viewports?.[viewport.name]?.screenshotPath ?? spec.screenshotPath;
+      if (designScreenshot && fs.existsSync(designScreenshot)) {
+        designPath = path.join(
+          opts.evidenceDir,
+          `design-section-${pageId}-${safeKey}-${viewport.name}-design.png`
+        );
+        fs.copyFileSync(designScreenshot, designPath);
+      }
+      const sectionEvidence: Evidence[] = [];
+      if (liveOk) {
+        sectionEvidence.push(
+          makeEvidence(
+            'screenshot',
+            { kind: 'section-live', section: sectionKey, sectionName, target, sourceFile, viewport: viewport.name },
+            { viewport, path: livePath }
+          )
+        );
+      }
+      if (designPath && fs.existsSync(designPath)) {
+        sectionEvidence.push(
+          makeEvidence(
+            'screenshot',
+            { kind: 'section-design', section: sectionKey, sectionName, target, sourceFile, viewport: viewport.name },
+            { viewport, path: designPath }
+          )
+        );
+      }
+      if (sectionEvidence.length > 0) {
+        if (sectionResults[0]) {
+          sectionResults[0].evidence = [
+            ...(sectionResults[0].evidence ?? []),
+            ...sectionEvidence
+          ];
+        } else {
+          sectionResults.push({
+            id: `${pageId}-design-${sectionKey}-screenshot`,
+            checkId: `perfect-pixel.design.${sectionKey}`,
+            pageId,
+            status: 'unknown',
+            title: `${sectionName}: section screenshot`,
+            expected: '',
+            actual: '',
+            evidence: sectionEvidence,
+            standardRef: design.ref ?? 'design-context',
+            severity: 'minor'
+          });
+        }
+      }
+    }
+
     const judged = sectionResults.filter((r) => r.status === 'pass' || r.status === 'fail');
     const matched = judged.filter((r) => r.status === 'pass').length;
     const diffs = judged.filter((r) => r.status === 'fail');
@@ -342,6 +524,8 @@ export async function checkDesignParity(
       key: sectionKey,
       name: sectionName,
       selector: sectionSelector,
+      target,
+      sourceFile,
       matched,
       total: judged.length,
       score: judged.length ? Math.round((matched / judged.length) * 100) : undefined,

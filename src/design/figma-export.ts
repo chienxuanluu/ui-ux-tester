@@ -63,6 +63,8 @@ export interface ImportOptions {
   ref?: string;
   /** When set, values are nested under sections[].viewports[viewport]. */
   viewport?: string;
+  /** Report tab label, e.g. "Homepage desktop". */
+  target?: string;
 }
 
 function normalizeName(value: string): string {
@@ -122,8 +124,9 @@ function textAlignValue(value?: string): string | undefined {
   return undefined;
 }
 
-function textExpected(style: FigmaTextStyle): Record<string, string> {
+function textExpected(style: FigmaTextStyle, characters?: string): Record<string, string> {
   const expected: Record<string, string> = {};
+  if (characters && characters.trim()) expected.text = characters.replace(/\s+/g, ' ').trim();
   if (style.fontFamily) expected.fontFamily = style.fontFamily;
   if (style.fontSize !== undefined) expected.fontSize = `${style.fontSize}px`;
   if (style.fontWeight !== undefined) expected.fontWeight = String(style.fontWeight);
@@ -142,7 +145,7 @@ function textElement(
   selector: string,
   label: string
 ): DesignElementSpec | undefined {
-  const expected = textExpected(text.style ?? {});
+  const expected = textExpected(text.style ?? {}, text.characters);
   if (Object.keys(expected).length === 0) return undefined;
   return { selector, label, expected };
 }
@@ -241,9 +244,10 @@ export function figmaExportToDesignContext(
       ? {
           name: frame.name,
           selector,
-          viewports: { [opts.viewport]: { elements } }
+          sourceFile: matched?.file,
+          viewports: { [opts.viewport]: { elements, target: opts.target } }
         }
-      : { name: frame.name, selector, elements };
+      : { name: frame.name, selector, target: opts.target, sourceFile: matched?.file, elements };
     mapping.push({
       frame: frame.name,
       sectionKey,

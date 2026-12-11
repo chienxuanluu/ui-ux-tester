@@ -61,7 +61,7 @@ export function makeFinding(
     pageId: opts.pageId,
     checkId: result.checkId,
     category: advisory ? 'advisory' : group,
-    title: rule?.title ?? result.title ?? result.checkId,
+    title: rule?.advisory && result.title ? result.title : (rule?.title ?? result.title ?? result.checkId),
     description,
     reproductionSteps,
     location: {

@@ -1,24 +1,24 @@
 # Graph Report - ui-ux-tester  (2026-12-11)
 
 ## Corpus Check
-- 122 files · ~77,919 words
+- 125 files · ~80,112 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 4)
 
 ## Summary
-- 635 nodes · 1545 edges · 27 communities (26 shown, 1 thin omitted)
+- 661 nodes · 1602 edges · 28 communities (27 shown, 1 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 9 edges (avg confidence: 0.66)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `96f699d2`
+- Built from commit: `536dbce6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - dependencies
 - render-html.ts
-- vitest
+- domain.ts
 - domain.ts
 - common.sh
 - steps
@@ -34,7 +34,7 @@
 - devDependencies
 - package.json
 - scripts
-- preflight.ts
+- figma-rest.ts
 - figma-export.ts
 - grouping.ts
 - featured-collection.liquid
@@ -43,51 +43,52 @@
 - code.js
 - manifest.json
 - @eslint/js
+- spelling.d.ts
 
 ## God Nodes (most connected - your core abstractions)
-1. `vitest` - 36 edges
+1. `vitest` - 37 edges
 2. `runCommand()` - 27 edges
 3. `renderHtml()` - 25 edges
-4. `playwright` - 21 edges
-5. `Finding` - 21 edges
-6. `makeEvidence()` - 20 edges
-7. `runPageChecks()` - 20 edges
-8. `Viewport` - 18 edges
-9. `gotoPage()` - 17 edges
-10. `retestCommand()` - 17 edges
+4. `playwright` - 23 edges
+5. `makeEvidence()` - 22 edges
+6. `runPageChecks()` - 21 edges
+7. `Finding` - 21 edges
+8. `Viewport` - 19 edges
+9. `CheckResult` - 18 edges
+10. `gotoPage()` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `DesignSectionReport` --references--> `CheckResult`  [EXTRACTED]
-  src/report/render-html.ts → src/types/domain.ts
 - `CaptureFindingOptions` --references--> `Viewport`  [EXTRACTED]
   src/browser/evidence-capture.ts → src/types/domain.ts
+- `DesignSectionReport` --references--> `CheckResult`  [EXTRACTED]
+  src/report/render-html.ts → src/types/domain.ts
+- `captureFindingEvidence()` --calls--> `makeEvidence()`  [EXTRACTED]
+  src/browser/evidence-capture.ts → src/browser/evidence.ts
 - `runCommand()` --calls--> `captureFindingEvidence()`  [EXTRACTED]
   src/cli/commands/run.ts → src/browser/evidence-capture.ts
 - `retestCommand()` --calls--> `makeEvidence()`  [EXTRACTED]
   src/cli/commands/retest.ts → src/browser/evidence.ts
-- `runCommand()` --calls--> `makeEvidence()`  [EXTRACTED]
-  src/cli/commands/run.ts → src/browser/evidence.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (27 total, 1 thin omitted)
+## Communities (28 total, 1 thin omitted)
 
 ### Community 0 - "dependencies"
-Cohesion: 0.14
-Nodes (14): dependencies, @axe-core/playwright@^4.10.1, commander@^12.1.0, execa@^9.5.2, html-validate@^9.4.0, playwright@^1.49.1, yaml@^2.6.1, zod@^3.24.1 (+6 more)
+Cohesion: 0.12
+Nodes (16): dependencies, @axe-core/playwright@^4.10.1, dictionary-en@^4.0.0, dictionary-en-gb@^3.0.0, html-validate@^9.4.0, nspell@^2.1.5, playwright@^1.49.1, smol-toml@^1.3.1 (+8 more)
 
 ### Community 1 - "render-html.ts"
-Cohesion: 0.17
-Nodes (26): labels, Labels, t(), badge(), checklistHtml(), contentOf(), copyText(), designParity() (+18 more)
+Cohesion: 0.22
+Nodes (23): badge(), checklistHtml(), contentOf(), copyText(), designParity(), designParityHtml(), DesignSectionReport, esc() (+15 more)
 
-### Community 2 - "vitest"
-Cohesion: 0.11
-Nodes (18): PageRunResult, jaccard(), matchFinding(), MatchResult, tokens(), applySeverityOverride(), SEVERITY_RUBRIC, validateOverride() (+10 more)
+### Community 2 - "domain.ts"
+Cohesion: 0.05
+Nodes (43): configSchema, DEFAULT_GROUPS, DEFAULT_VIEWPORTS, SessionConfig, mergeFindings(), PageRunResult, FindingGroup, labels (+35 more)
 
 ### Community 3 - "domain.ts"
 Cohesion: 0.07
-Nodes (59): annotationDetail(), captureFindingEvidence(), CaptureFindingOptions, safeName(), captureScreenshot(), makeEvidence(), axeSeverity(), checkA11y() (+51 more)
+Nodes (53): playwright, captureScreenshot(), makeEvidence(), axeSeverity(), checkA11y(), checkKeyboardFocus(), FocusInfo, checkDomW3c() (+45 more)
 
 ### Community 4 - "common.sh"
 Cohesion: 0.12
@@ -98,8 +99,8 @@ Cohesion: 0.06
 Nodes (30): args, inputs, integration, spec, default, prompt, type, any (+22 more)
 
 ### Community 6 - "run.ts"
-Cohesion: 0.09
-Nodes (41): launchBrowser(), newPage(), resolveLaunchOptions(), resolveBrowserChannel(), checkCommand(), designCheckCommand(), figmaExtractCommand(), reportCommand() (+33 more)
+Cohesion: 0.11
+Nodes (35): launchBrowser(), newPage(), resolveLaunchOptions(), resolveBrowserChannel(), checkCommand(), designCheckCommand(), figmaExtractCommand(), reportCommand() (+27 more)
 
 ### Community 7 - "figma-adapter.ts"
 Cohesion: 0.19
@@ -110,8 +111,8 @@ Cohesion: 0.10
 Nodes (19): scope, selector, rules, advisory, applicability, evidence_type, expected, group (+11 more)
 
 ### Community 9 - "schema.ts"
-Cohesion: 0.15
-Nodes (14): ajv@^8.17.1, ajv-formats@^3.0.1, ajv, ajv-formats, stateCommand(), evidenceSchema, findingSchema, findingStatus (+6 more)
+Cohesion: 0.13
+Nodes (15): ajv@^8.17.1, ajv-formats@^3.0.1, zod@^3.24.1, ajv, ajv-formats, zod, evidenceSchema, findingSchema (+7 more)
 
 ### Community 10 - "compilerOptions"
 Cohesion: 0.12
@@ -127,11 +128,11 @@ Nodes (6): description, name, owner, name, plugins, $schema
 
 ### Community 13 - "vitest"
 Cohesion: 0.07
-Nodes (30): playwright, vitest, BrowserInput, BrowserLaunchRequest, BrowserSession, gotoPage(), LaunchOptions, PageHandle (+22 more)
+Nodes (32): vitest, annotationDetail(), captureFindingEvidence(), CaptureFindingOptions, safeName(), BrowserInput, BrowserLaunchRequest, BrowserSession (+24 more)
 
 ### Community 14 - "theme-dev.ts"
-Cohesion: 0.20
-Nodes (14): formatThemeDevLinks(), available(), kindFromLine(), kindFromUrl(), LABEL_NEEDLES, LABELS, parseThemeDevLinks(), resolveThemeDevLink() (+6 more)
+Cohesion: 0.18
+Nodes (16): execa@^9.5.2, execa, formatThemeDevLinks(), available(), kindFromLine(), kindFromUrl(), LABEL_NEEDLES, LABELS (+8 more)
 
 ### Community 15 - "devDependencies"
 Cohesion: 0.17
@@ -139,19 +140,19 @@ Nodes (12): devDependencies, eslint@^9.17.0, prettier@^3.4.2, tsx@^4.19.2, @type
 
 ### Community 16 - "package.json"
 Cohesion: 0.18
-Nodes (10): bin, uiux-test, smol-toml@^1.3.1, description, engines, node, name, type (+2 more)
+Nodes (10): bin, uiux-test, commander@^12.1.0, description, engines, node, name, type (+2 more)
 
 ### Community 17 - "scripts"
 Cohesion: 0.29
 Nodes (7): scripts, build, dev, format, lint, test, test:watch
 
-### Community 18 - "preflight.ts"
-Cohesion: 0.12
-Nodes (28): formatMap(), icon(), PagePreflight, preflightCommand(), PreflightReport, readThemeEnvironment(), ImportOptions, DesignTemplate (+20 more)
+### Community 18 - "figma-rest.ts"
+Cohesion: 0.16
+Nodes (20): FigmaExportFrame, FigmaFrameStyle, FigmaText, FigmaTextStyle, collectTexts(), colorHex(), fetchFigmaExport(), FigmaColor (+12 more)
 
 ### Community 19 - "figma-export.ts"
 Cohesion: 0.06
-Nodes (54): designImportCommand(), DesignSectionSpec, chooseTexts(), containerElement(), DesignImportMapping, DesignImportResult, FigmaExport, FigmaExportFrame (+46 more)
+Nodes (61): designImportCommand(), slugify(), formatMap(), icon(), PagePreflight, preflightCommand(), PreflightReport, readThemeEnvironment() (+53 more)
 
 ### Community 20 - "grouping.ts"
 Cohesion: 0.24
@@ -177,6 +178,10 @@ Nodes (7): api, documentAccess, editorType, id, main, name, ui
 Cohesion: 0.40
 Nodes (4): @eslint/js@^9.17.0, typescript-eslint@^8.18.1, @eslint/js, typescript-eslint
 
+### Community 27 - "spelling.d.ts"
+Cohesion: 0.33
+Nodes (3): dictionary-en, dictionary-en-gb, nspell
+
 ## Ambiguous Edges - Review These
 - `theme.liquid` → `sections/footer.liquid`  [AMBIGUOUS]
   tests/fixtures/theme/layout/theme.liquid · relation: imports
@@ -187,22 +192,22 @@ Nodes (4): @eslint/js@^9.17.0, typescript-eslint@^8.18.1, @eslint/js, typescript
 
 ## Knowledge Gaps
 - **7 isolated node(s):** `sections/header.liquid`, `sections/footer.liquid`, `snippets/product-card.liquid`, `section.settings.title`, `block.settings.product` (+2 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 196 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 205 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `vitest` to `vitest`, `domain.ts`, `run.ts`, `figma-adapter.ts`, `theme-dev.ts`, `devDependencies`, `package.json`, `preflight.ts`, `figma-export.ts`, `grouping.ts`?**
-  _High betweenness centrality (0.113) - this node is a cross-community bridge._
+- **Why does `vitest` connect `vitest` to `domain.ts`, `domain.ts`, `run.ts`, `figma-adapter.ts`, `theme-dev.ts`, `devDependencies`, `package.json`, `figma-rest.ts`, `figma-export.ts`, `grouping.ts`?**
+  _High betweenness centrality (0.110) - this node is a cross-community bridge._
 - **What connects `sections/header.liquid`, `sections/footer.liquid`, `snippets/product-card.liquid` to the rest of the system?**
   _7 weakly-connected nodes found - possible missing edges._
 - **Should `dependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `playwright` connect `vitest` to `package.json`, `dependencies`, `domain.ts`, `run.ts`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
-- **Should `vitest` be split into smaller, more focused modules?**
-  _Cohesion score 0.11083743842364532 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.125 - nodes in this community are weakly interconnected._
+- **Why does `playwright` connect `domain.ts` to `dependencies`, `domain.ts`, `run.ts`, `vitest`, `package.json`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Should `domain.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05446853516657853 - nodes in this community are weakly interconnected._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

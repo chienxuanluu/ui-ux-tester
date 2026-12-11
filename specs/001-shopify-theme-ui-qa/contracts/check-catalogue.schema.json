@@ -33,7 +33,7 @@
           "type": "string",
           "enum": [
             "computed-style", "bounding-box", "html-validate", "axe",
-            "interaction", "screenshot-diff", "manual"
+            "interaction", "screenshot-diff", "dictionary", "manual"
           ]
         },
         "evidence_type": {

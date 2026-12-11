@@ -8,6 +8,10 @@ import {
   type FigmaExport
 } from '../../design/figma-export.js';
 
+function slugify(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
+}
+
 export async function designImportCommand(opts: Record<string, any>): Promise<number> {
   if (!opts.input) {
     console.error('Missing --input <figma-export.json>');
@@ -44,12 +48,44 @@ export async function designImportCommand(opts: Record<string, any>): Promise<nu
   const result = figmaExportToDesignContext(raw as FigmaExport, {
     themeMap,
     ref: opts.figmaRef ?? (raw.file?.key ? `figma://${raw.file.key}` : undefined),
-    viewport: opts.viewport
+    viewport: opts.viewport,
+    target: opts.target
   });
 
   let context = result.context as DesignContext & {
     sections: Record<string, DesignSectionSpec>;
   };
+  if (opts.assetsDir) {
+    const assetsDir = path.resolve(opts.assetsDir);
+    for (const [key, section] of Object.entries(context.sections)) {
+      const names = [key, slugify(section.name ?? key)];
+      for (const name of names) {
+        const candidates = opts.viewport ? [`${name}-${opts.viewport}`, name] : [name];
+        let found: string | undefined;
+        for (const candidate of candidates) {
+          for (const ext of ['png', 'jpg', 'jpeg', 'webp']) {
+            const file = path.join(assetsDir, `${candidate}.${ext}`);
+            if (fs.existsSync(file)) {
+              found = file;
+              break;
+            }
+          }
+          if (found) break;
+        }
+        if (!found) continue;
+        if (opts.viewport) {
+          section.viewports = section.viewports ?? {};
+          section.viewports[opts.viewport] = {
+            ...(section.viewports[opts.viewport] ?? { elements: {} }),
+            screenshotPath: found
+          };
+        } else {
+          section.screenshotPath = found;
+        }
+        break;
+      }
+    }
+  }
   let merged = false;
   if (opts.merge && fs.existsSync(output)) {
     try {

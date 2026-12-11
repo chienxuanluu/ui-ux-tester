@@ -8,6 +8,7 @@ import { checkSpacing } from './spacing.js';
 import { checkDomW3c } from './dom-w3c.js';
 import { checkA11y } from './a11y.js';
 import { checkKeyboardFocus } from './a11y-interaction.js';
+import { checkSpelling } from './spelling.js';
 
 export interface RunPageChecksOptions {
   groups?: CheckGroup[];
@@ -15,6 +16,7 @@ export interface RunPageChecksOptions {
   sessionId?: string;
   state?: Record<string, unknown>;
   design?: DesignContext;
+  evidenceDir?: string;
 }
 
 export async function runPageChecks(
@@ -28,7 +30,10 @@ export async function runPageChecks(
   const sessionId = opts.sessionId ?? 'session';
   const results: CheckResult[] = [];
 
-  if (groups.includes('typography')) results.push(...(await checkTypography(page, pageId, catalogue, viewport, opts.design)));
+  if (groups.includes('typography')) {
+    results.push(...(await checkTypography(page, pageId, catalogue, viewport, opts.design)));
+    results.push(...(await checkSpelling(page, pageId, viewport)));
+  }
   if (groups.includes('spacing')) results.push(...(await checkSpacing(page, pageId, catalogue, viewport, opts.design)));
   if (groups.includes('dom-w3c')) results.push(...(await checkDomW3c(page, pageId, catalogue, viewport)));
   if (groups.includes('a11y')) {
@@ -36,7 +41,13 @@ export async function runPageChecks(
     results.push(...(await checkKeyboardFocus(page, pageId, catalogue, viewport)));
   }
   if (opts.design?.sections && Object.keys(opts.design.sections).length > 0) {
-    results.push(...(await checkDesignParity(page, pageId, viewport, opts.design)).results);
+    results.push(
+      ...(
+        await checkDesignParity(page, pageId, viewport, opts.design, {
+          evidenceDir: opts.evidenceDir
+        })
+      ).results
+    );
   }
 
   // Surface catalogue Phase 1 rules that were not covered (e.g. manual keyboard/focus checks)

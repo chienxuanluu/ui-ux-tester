@@ -73,6 +73,7 @@ const labels = {
     designHowTo:
       'Add a design-context.json with section-level expected values (fontFamily, fontSize, fontWeight, lineHeight, color, padding...). A Figma link or screenshot alone cannot measure these.',
     designAllMatch: 'All measured properties match.',
+    designScreenshotMissing: 'Design section screenshot not provided.',
     matched: 'matched',
     scope: 'Scope',
     scopeTitle: 'Scope & limitations',
@@ -174,6 +175,7 @@ const labels = {
     designHowTo:
       'Thêm design-context.json với giá trị kỳ vọng theo section (fontFamily, fontSize, fontWeight, lineHeight, color, padding...). Chỉ có link Figma hoặc screenshot thì không đo được các thuộc tính này.',
     designAllMatch: 'Tất cả thuộc tính đã đo đều khớp.',
+    designScreenshotMissing: 'Chưa có ảnh section từ design.',
     matched: 'khớp',
     scope: 'Phạm vi',
     scopeTitle: 'Phạm vi & giới hạn',

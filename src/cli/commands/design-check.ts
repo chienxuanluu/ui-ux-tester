@@ -50,11 +50,14 @@ export async function designCheckCommand(opts: Record<string, any>): Promise<num
         const handle = await newPage(session, page.viewport);
         closePage = handle.close;
         await gotoPage(handle.page, page.url, 60000, storePassword);
+        const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
+        fs.mkdirSync(evidenceDir, { recursive: true });
         const { results, sections } = await checkDesignParity(
           handle.page,
           page.id,
           page.viewport,
-          design
+          design,
+          { evidenceDir }
         );
 
         // Replace previous design results for this page + viewport, keep standards results.

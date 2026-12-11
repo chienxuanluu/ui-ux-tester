@@ -132,11 +132,15 @@ mark `NEEDS_REVIEW`, never a property-level pass.
 3. Run with `--design-context ./design-context.json`. The tool measures each live section/element,
    compares property by property, and reports a section score (`matched / judged * 100`). Empty
    expected values are skipped; a missing section/element is `unknown`, never a pass.
-4. The report has a **Design parity** tab with section score, matched/total, and a diff table
-   (fontFamily, fontSize, fontWeight, lineHeight, color, padding, gap...).
+4. The report has a **Design parity** tab with target filters (`Homepage desktop`, `Homepage mobile`,
+   `Typography`), section score, matched/total, side-by-side live/design screenshots and a diff table
+   (text, fontFamily, fontSize, fontWeight, lineHeight, color, padding, gap, spacingAfter...).
+   Use `viewports.<name>.target` and `spacingAfter`; `text` catches copy differences.
 5. To add parity to an existing session without re-running standards checks:
    `uiux-test design:check --session <id> --design-context <path>`.
    The session's stored page URL must still be reachable.
+6. Spelling is checked by the advisory `typography.spelling` rule (US + GB dictionaries). Treat
+   brand/product flags as review items; do not auto-fix theme code.
 
 ### Legacy value map
 

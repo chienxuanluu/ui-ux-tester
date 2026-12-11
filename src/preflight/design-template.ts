@@ -9,6 +9,8 @@ export interface DesignTemplateElement {
 export interface DesignTemplateSection {
   name: string;
   selector: string;
+  sourceFile?: string;
+  spacingAfter?: string;
   elements: Record<string, DesignTemplateElement>;
 }
 
@@ -80,6 +82,8 @@ export function designTemplateFromMap(map: ThemeMap, figmaRef?: string): DesignT
     sections[section.id] = {
       name: section.type,
       selector: `#shopify-section-${section.id}`,
+      sourceFile: section.file,
+      spacingAfter: '',
       elements: elements()
     };
   }

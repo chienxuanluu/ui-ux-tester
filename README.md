@@ -150,6 +150,21 @@ The report gets a **Design parity** tab with a score per section and a property-
 (fontFamily, fontSize, fontWeight, lineHeight, color, padding, gap...). Empty expectations are
 skipped; a missing section/element is `unknown`, never a pass.
 
+Each section can also define:
+
+- `target` / `viewports.<name>.target` — report tab label, e.g. `Homepage desktop`, `Homepage mobile`,
+  `Typography`.
+- `spacingAfter` / `viewports.<name>.spacingAfter` — expected vertical gap to the next Shopify
+  section, e.g. `100px`; the report shows the live A→B distance and delta.
+- `elements.<key>.expected.text` — expected copy from Figma; a mismatch is a design-parity finding.
+- `sourceFile` — read-only Liquid file that renders the section (filled by `design:import`/preflight).
+- `screenshotPath` / `viewports.<name>.screenshotPath` — per-section Figma frame image. Live section
+  screenshots are captured automatically and shown side-by-side.
+- `--assets-dir` on `design:import` matches `<section-key>-desktop.png` / `<frame-slug>-mobile.png`.
+
+Spelling is checked as an advisory `typography.spelling` rule using US + GB dictionaries; brand and
+storefront terms are allowlisted and results say they may need review.
+
 To add or refresh parity in an existing session **without re-running standards checks**:
 
 ```bash

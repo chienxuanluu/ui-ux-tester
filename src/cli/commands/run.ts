@@ -126,17 +126,18 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
         closePage = handle.close;
         const page = handle.page;
         await gotoPage(page, task.url, cfg.timeoutMs, storePassword);
+        const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
+        fs.mkdirSync(evidenceDir, { recursive: true });
         const { results, findings } = await runPageChecks(page, task.pageId, catalogue, {
           groups: cfg.groups,
           viewport: task.viewport,
           sessionId: state.session.id,
-          design
+          design,
+          evidenceDir
         });
 
         // Capture focused evidence first (element crop + annotated context), then the
         // page-level live/design shots that every finding references.
-        const evidenceDir = path.join(sessionDir(state.session.id, outputRoot), 'evidence');
-        fs.mkdirSync(evidenceDir, { recursive: true });
         for (const f of findings) {
           await captureFindingEvidence(page, f, { evidenceDir, viewport: task.viewport });
         }

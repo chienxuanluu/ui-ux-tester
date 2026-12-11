@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 import { checkDesignParity } from '../../src/design/parity.js';
 import type { DesignContext } from '../../src/design/compare.js';
@@ -131,6 +134,91 @@ describe('section-level design parity', () => {
       }
     );
     expect(mobile.sections[0].score).toBe(0);
+  });
+
+  it('includes live text, target and source file in the result', async () => {
+    const out = await checkDesignParity(page, 'home', viewport, {
+      ...design(),
+      sections: {
+        hero: {
+          name: 'Hero section',
+          selector: '#shopify-section-hero',
+          target: 'Homepage desktop',
+          sourceFile: 'sections/hero.liquid',
+          elements: {
+            heading: {
+              selector: 'h1',
+              expected: { text: 'Hello', fontSize: '32px' }
+            }
+          }
+        }
+      }
+    });
+    const result = out.results[0];
+    expect(result.title).toContain('"Hello"');
+    expect(result.evidence?.[0].content).toMatchObject({
+      text: 'Hello',
+      target: 'Homepage desktop',
+      sourceFile: 'sections/hero.liquid'
+    });
+  });
+
+  it('measures the vertical gap to the next section', async () => {
+    const spacingPage = await browser.newPage({ viewport });
+    await spacingPage.setContent(`
+      <section id="shopify-section-a" style="height:100px"></section>
+      <section id="shopify-section-b" style="height:50px;margin-top:40px"></section>
+    `);
+    const out = await checkDesignParity(spacingPage, 'home', viewport, {
+      ...design(),
+      sections: {
+        a: {
+          name: 'Section A',
+          selector: '#shopify-section-a',
+          spacingAfter: '40px',
+          elements: {}
+        }
+      }
+    });
+    expect(out.sections[0].score).toBe(100);
+    expect(out.results[0]).toMatchObject({ expected: '40px', actual: '40px', status: 'pass' });
+    await spacingPage.close();
+  });
+
+  it('captures live and design section screenshots when provided', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uiux-design-shots-'));
+    const designShot = path.join(dir, 'design.png');
+    // 1x1 transparent PNG.
+    fs.writeFileSync(
+      designShot,
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII=',
+        'base64'
+      )
+    );
+    const out = await checkDesignParity(
+      page,
+      'home',
+      viewport,
+      {
+        ...design(),
+        sections: {
+          hero: {
+            name: 'Hero section',
+            selector: '#shopify-section-hero',
+            screenshotPath: designShot,
+            elements: {}
+          }
+        }
+      },
+      { evidenceDir: dir }
+    );
+    const kinds = (out.results[0].evidence ?? []).map(
+      (evidence) => (evidence.content as Record<string, unknown>).kind
+    );
+    expect(kinds).toContain('section-live');
+    expect(kinds).toContain('section-design');
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('marks a missing section as unknown instead of pass', async () => {

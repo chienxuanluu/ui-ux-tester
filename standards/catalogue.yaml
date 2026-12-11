@@ -32,6 +32,19 @@ rules:
     tolerance:
       ratio: 0.05
 
+  - id: typography.spelling
+    group: typography
+    phase: 1
+    title: Possible spelling error
+    standard: Content quality heuristic (US + GB dictionary)
+    standard_url: https://www.merriam-webster.com/
+    severity: minor
+    method: dictionary
+    evidence_type: [dom]
+    applicability:
+      scope: document
+    advisory: true
+
   - id: spacing.container-padding
     group: spacing
     phase: 1

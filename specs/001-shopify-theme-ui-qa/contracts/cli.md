@@ -78,14 +78,16 @@ Convert a Figma plugin/REST export into a section-level `design-context.json`.
 
 ```
 uiux-test design:import --input <figma-export.json> [--output design-context.json] \
-  [--theme-dir <path>] [--page home] [--viewport desktop|mobile] [--merge] \
-  [--figma-ref <url>] [--json]
+  [--theme-dir <path>] [--page home] [--viewport desktop|mobile] [--target <label>] \
+  [--assets-dir <path>] [--merge] [--figma-ref <url>] [--json]
 ```
 
 - Maps frame names to theme section types/ids; unmatched frames are reported and use a slug.
 - Fills `sections[].elements[].expected` from the export only; never fabricates values.
 - `--viewport` nests values under `sections[].viewports.<name>`; `--merge` combines a second
   viewport into an existing file.
+- `--target` labels the report tab; `--assets-dir` matches per-section images named
+  `<section-key>-<viewport>.png` (or the frame slug).
 - Review selectors before running `run --design-context`.
 
 ### `uiux-test design:check`

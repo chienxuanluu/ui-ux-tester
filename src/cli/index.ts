@@ -139,6 +139,8 @@ program
   .option('--theme-dir <path>', 'theme root for section matching', '.')
   .option('--page <page>', 'page template to map', 'home')
   .option('--viewport <name>', 'nest values under this viewport (desktop|mobile)')
+  .option('--target <label>', 'report tab label, e.g. "Homepage desktop"')
+  .option('--assets-dir <path>', 'directory with per-section PNG/JPG exports')
   .option('--merge', 'merge into an existing design-context.json')
   .option('--figma-ref <ref>')
   .option('--json', 'print the mapping as JSON')

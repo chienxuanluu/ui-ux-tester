@@ -105,9 +105,16 @@ const exported: FigmaExport = {
 
 describe('Figma export to design context', () => {
   it('maps frames to Shopify sections and fills typography/spacing values', () => {
-    const result = figmaExportToDesignContext(exported, { themeMap, ref: 'figma://file/node' });
+    const result = figmaExportToDesignContext(exported, {
+      themeMap,
+      ref: 'figma://file/node',
+      target: 'Homepage desktop'
+    });
     expect(result.context.sections.hero.selector).toBe('#shopify-section-hero');
+    expect(result.context.sections.hero.target).toBe('Homepage desktop');
+    expect(result.context.sections.hero.sourceFile).toBe('sections/hero.liquid');
     expect(result.context.sections.hero.elements.heading.expected).toMatchObject({
+      text: 'Welcome',
       fontFamily: 'Assistant',
       fontSize: '48px',
       fontWeight: '600',

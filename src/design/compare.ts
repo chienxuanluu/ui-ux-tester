@@ -9,9 +9,25 @@ export interface DesignSectionSpec {
   name?: string;
   selector?: string;
   screenshotPath?: string;
+  /** Group label used by the report tabs, e.g. "Homepage desktop", "Typography". */
+  target?: string;
+  /** Read-only reference to the theme file that renders this section. */
+  sourceFile?: string;
+  /** Expected vertical gap to the next Shopify section, e.g. "100px". */
+  spacingAfter?: string | number;
   elements?: Record<string, DesignElementSpec>;
   /** Per-viewport expectations; takes precedence over `elements`. */
-  viewports?: Record<string, { elements: Record<string, DesignElementSpec> }>;
+  viewports?: Record<
+    string,
+    {
+      elements: Record<string, DesignElementSpec>;
+      spacingAfter?: string | number;
+      /** Report tab label for this viewport, e.g. "Homepage desktop". */
+      target?: string;
+      /** Per-viewport Figma frame screenshot. */
+      screenshotPath?: string;
+    }
+  >;
 }
 
 export interface DesignContext {
