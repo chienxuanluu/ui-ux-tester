@@ -115,9 +115,9 @@
     "semantic_hash": "60808a1d1a6052bc3f6213e6db6427e9"
   },
   "package.json": {
-    "mtime": 1796970539.106187,
-    "seen": 1796981082.522795,
-    "ast_hash": "e093aab1bb93492fd40ffa10bdd7f4c1",
+    "mtime": 1796983704.0197694,
+    "seen": 1796984541.659939,
+    "ast_hash": "97269c2debb185b0d85f7ea673c66040",
     "semantic_hash": ""
   },
   "specs/001-shopify-theme-ui-qa/contracts/check-catalogue.schema.json": {
@@ -145,9 +145,9 @@
     "semantic_hash": "63d496d50fa06534c3dae4d829a32ce5"
   },
   "src/browser/playwright-manager.ts": {
-    "mtime": 1796970539.1078203,
-    "seen": 1796981082.5228002,
-    "ast_hash": "65f7f1431a59ad8af69bf510a31a4f8d",
+    "mtime": 1796984233.0894227,
+    "seen": 1796984541.6599438,
+    "ast_hash": "ea739c25a037dc792c61777692bc0459",
     "semantic_hash": ""
   },
   "src/checks/a11y.ts": {
@@ -211,9 +211,9 @@
     "semantic_hash": ""
   },
   "src/cli/commands/state.ts": {
-    "mtime": 1796810168.5320334,
-    "seen": 1796890308.1019258,
-    "ast_hash": "b453c1ce83294396e4b0aca4f7d4dced",
+    "mtime": 1796984385.376483,
+    "seen": 1796984541.65996,
+    "ast_hash": "642304edb3ccc34a97f8c50a818aaba3",
     "semantic_hash": ""
   },
   "src/cli/index.ts": {
@@ -445,10 +445,10 @@
     "semantic_hash": "a1983dfa84fbbda343fa61ea69d4ccb6"
   },
   "vitest.config.ts": {
-    "mtime": 1796804830.7810867,
-    "seen": 1796805662.558788,
-    "ast_hash": "646aa3ed62971b20a6acaff70c3c51e6",
-    "semantic_hash": "646aa3ed62971b20a6acaff70c3c51e6"
+    "mtime": 1796983702.4381154,
+    "seen": 1796984541.6600199,
+    "ast_hash": "435c2fe46123eca4838d19a5285105b6",
+    "semantic_hash": ""
   },
   "src/checks/a11y-interaction.ts": {
     "mtime": 1796897856.3709178,
@@ -1141,9 +1141,9 @@
     "semantic_hash": ""
   },
   "specs/003-simulation-test-suite/tasks.md": {
-    "mtime": 1796981808.1990387,
-    "seen": 1796983410.769227,
-    "ast_hash": "3fd827363c643a2498a4c5add68e4b79",
+    "mtime": 1796983413.8170295,
+    "seen": 1796984541.660055,
+    "ast_hash": "011c4f64ba770efe1b37b907d5642764",
     "semantic_hash": ""
   },
   "tests/fixtures/site/unstable-element.html": {
@@ -1152,10 +1152,40 @@
     "ast_hash": "268399a7f208a436ae86bd721a1a60a4",
     "semantic_hash": ""
   },
+  "tests/integration/cli-commands.test.ts": {
+    "mtime": 1796984351.5285695,
+    "seen": 1796984541.659986,
+    "ast_hash": "18f617cc1275cc10cbe26c30706f45aa",
+    "semantic_hash": ""
+  },
+  "tests/integration/cli-dev-runtime.test.ts": {
+    "mtime": 1796984410.9295738,
+    "seen": 1796984541.659987,
+    "ast_hash": "52376732e4982e67d799e665227acbc3",
+    "semantic_hash": ""
+  },
+  "tests/integration/dom-w3c.test.ts": {
+    "mtime": 1796984291.2495852,
+    "seen": 1796984541.6599889,
+    "ast_hash": "5e984468687327b346c5e93837f58afe",
+    "semantic_hash": ""
+  },
+  "tests/integration/keyboard-focus.test.ts": {
+    "mtime": 1796984320.3424795,
+    "seen": 1796984541.659992,
+    "ast_hash": "6d2afaae2871a530ebe5bb9a99ed7854",
+    "semantic_hash": ""
+  },
+  "tests/unit/severity.test.ts": {
+    "mtime": 1796984260.6742516,
+    "seen": 1796984541.660015,
+    "ast_hash": "5ad40c9bdf077557e53bf6fde6b67714",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
-    "mtime": 1796970539.105881,
-    "seen": 1796981082.522902,
-    "ast_hash": "00280bf6242745b105e622f85c563656",
+    "mtime": 1796983684.9047418,
+    "seen": 1796984541.660058,
+    "ast_hash": "684ee3bb661fa6466f0723011b4c8eb9",
     "semantic_hash": ""
   }
 }
