@@ -30,15 +30,48 @@ export async function runPageChecks(
   const sessionId = opts.sessionId ?? 'session';
   const results: CheckResult[] = [];
 
+  // A failing group is reported as not-run with its reason; it must never take
+  // the other groups (or the page) down with it.
+  const runGroup = async (group: CheckGroup, run: () => Promise<CheckResult[]>): Promise<void> => {
+    try {
+      results.push(...(await run()));
+    } catch (err) {
+      const reason = (err as Error).message || String(err);
+      for (const rule of catalogue.rules.filter((r) => r.group === group && r.phase === 1)) {
+        results.push({
+          id: `${pageId}-${rule.id}-not_run`,
+          checkId: rule.id,
+          pageId,
+          status: 'not_run',
+          expected: rule.title,
+          actual: `check group errored: ${reason}`,
+          evidence: [],
+          standardRef: rule.standard_url,
+          severity: rule.severity
+        });
+      }
+    }
+  };
+
   if (groups.includes('typography')) {
-    results.push(...(await checkTypography(page, pageId, catalogue, viewport, opts.design)));
-    results.push(...(await checkSpelling(page, pageId, viewport)));
+    await runGroup('typography', async () => {
+      const out = await checkTypography(page, pageId, catalogue, viewport, opts.design);
+      out.push(...(await checkSpelling(page, pageId, viewport)));
+      return out;
+    });
   }
-  if (groups.includes('spacing')) results.push(...(await checkSpacing(page, pageId, catalogue, viewport, opts.design)));
-  if (groups.includes('dom-w3c')) results.push(...(await checkDomW3c(page, pageId, catalogue, viewport)));
+  if (groups.includes('spacing')) {
+    await runGroup('spacing', () => checkSpacing(page, pageId, catalogue, viewport, opts.design));
+  }
+  if (groups.includes('dom-w3c')) {
+    await runGroup('dom-w3c', () => checkDomW3c(page, pageId, catalogue, viewport));
+  }
   if (groups.includes('a11y')) {
-    results.push(...(await checkA11y(page, pageId, catalogue, viewport)));
-    results.push(...(await checkKeyboardFocus(page, pageId, catalogue, viewport)));
+    await runGroup('a11y', async () => {
+      const out = await checkA11y(page, pageId, catalogue, viewport);
+      out.push(...(await checkKeyboardFocus(page, pageId, catalogue, viewport)));
+      return out;
+    });
   }
   if (opts.design?.sections && Object.keys(opts.design.sections).length > 0) {
     results.push(

@@ -31,6 +31,15 @@ export function renderMarkdown(state: SessionState): string {
     lines.push(`> ⚠️ ${l.designFallback} (${state.session.designSource.kind})`);
     lines.push('');
   }
+  const hasDesignParity = state.session.pages.some((p) =>
+    (p.checkResults ?? []).some((r) => r.checkId.startsWith('perfect-pixel.design.'))
+  );
+  if (!hasDesignParity) {
+    lines.push(
+      `> ${state.session.designSource.kind === 'none' ? l.designNotConfigured : l.designNotEvaluated}`
+    );
+    lines.push('');
+  }
   lines.push(`<a id="phase-coverage"></a>`);
   lines.push(`## ${l.phaseCoverage}`);
   lines.push(`- Phase 1: ${state.report.phaseCoverage.phase1.join(', ')}`);

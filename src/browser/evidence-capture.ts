@@ -14,6 +14,22 @@ function safeName(value: string): string {
   return value.replace(/[^a-z0-9._-]+/gi, '-').replace(/^-+|-+$/g, '') || 'finding';
 }
 
+/** Record that no visual could be captured, so the finding never looks visually verified. */
+function markMissingVisual(finding: Finding, reason: string, viewport: Viewport): void {
+  finding.evidence = finding.evidence ?? [];
+  const alreadyMarked = finding.evidence.some(
+    (e) => (e.content as Record<string, unknown> | undefined)?.missingVisual === true
+  );
+  if (alreadyMarked) return;
+  finding.evidence.push(
+    makeEvidence('manual', { missingVisual: true, reason, selector: finding.location.selector }, { viewport, source: 'capture' })
+  );
+}
+
+function hasVisual(finding: Finding): boolean {
+  return (finding.evidence ?? []).some((e) => e.type === 'screenshot' && Boolean(e.path));
+}
+
 function annotationDetail(finding: Finding): string {
   const actual = String(finding.actual ?? '');
   const contrast = actual.match(
@@ -44,6 +60,22 @@ export async function captureFindingEvidence(
   if (!selector || selector === 'document') return;
   finding.evidence = finding.evidence ?? [];
 
+  try {
+    await captureInner(page, finding, opts, selector);
+  } catch {
+    // Evidence is best effort: the finding itself must survive any capture failure.
+  }
+  if (!hasVisual(finding)) {
+    markMissingVisual(finding, 'element not available for screenshot at capture time', opts.viewport);
+  }
+}
+
+async function captureInner(
+  page: Page,
+  finding: Finding,
+  opts: CaptureFindingOptions,
+  selector: string
+): Promise<void> {
   const locator = page.locator(selector).first();
   if ((await locator.count()) === 0) return;
 
