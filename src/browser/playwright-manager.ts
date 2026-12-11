@@ -81,6 +81,18 @@ function toSession(input: BrowserInput): BrowserSession {
   return { browser: input, close: () => input.close() };
 }
 
+/**
+ * tsx/esbuild with keepNames wraps functions passed to page.evaluate with a
+ * module-local `__name` helper that does not exist in the browser, so every
+ * serialized function would throw ReferenceError under `npm run dev`.
+ * Defining a no-op helper in the page makes the transformed functions work.
+ */
+async function installTransformShim(page: Page): Promise<void> {
+  await page
+    .addInitScript({ content: 'globalThis.__name = globalThis.__name || function (fn) { return fn; };' })
+    .catch(() => undefined);
+}
+
 export async function newPage(input: BrowserInput, viewport: Viewport): Promise<PageHandle> {
   const session = toSession(input);
 
@@ -89,6 +101,7 @@ export async function newPage(input: BrowserInput, viewport: Viewport): Promise<
   if (session.persistentContext) {
     const page = await session.persistentContext.newPage();
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await installTransformShim(page);
     return {
       context: session.persistentContext,
       page,
@@ -103,6 +116,7 @@ export async function newPage(input: BrowserInput, viewport: Viewport): Promise<
     deviceScaleFactor: viewport.dpr ?? 1
   });
   const page = await context.newPage();
+  await installTransformShim(page);
   return { context, page, close: () => context.close() };
 }
 
