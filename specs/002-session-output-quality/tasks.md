@@ -82,7 +82,7 @@
 
 - [x] T012 [US3] In `src/design/parity.ts`: change `severityFor(property)` (L201-204) to `severityFor(property, delta?)` and export it. Rules: `fontSize|letterSpacing|lineHeight|paddingTop/Right/Bottom/Left`: `|delta| <= 1` → minor; `marginTop/Right/Bottom/Left|gap|spacingAfter`: `|delta| <= 2` → minor; `width|height|borderRadius` → minor; delta undefined → existing behavior (major except width/height/borderRadius).
 - [x] T013 [US3] Pass `cmp.delta` at call sites L397 (element comparison) and L465 (spacingAfter comparison) in `src/design/parity.ts`; leave L353 (element not found, unknown status) and L432 (next section not found) on current behavior.
-- [x] T014 [US3] ~~Fix the two anomalous status literals~~ **NOT APPLICABLE**: byte-level dump (`od -c`) proved lines 390/463 contain the normal `'pass' : 'fail'` literals; the 'SI_SECRET_PASSWORD_*' strings appeared only in corrupted tool output (suspected injection/noise) and never existed in the file. Nothing to fix; no credential rotation needed.
+- [x] T014 [US3] ~~Fix the two anomalous status literals~~ **NOT APPLICABLE**: byte-level dump (`od -c`) proved lines 390/463 contain the normal `'pass' : 'fail'` literals; the password-like strings appeared only in corrupted tool output (suspected injection/noise) and never existed in the file. Nothing to fix; no credential rotation needed.
 - [x] T015 [US3] Run `npm test` — all green.
 
 **Checkpoint**: US3 done — severity distribution no longer ~90% major.
