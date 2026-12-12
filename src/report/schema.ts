@@ -94,6 +94,9 @@ const stateSchema = z.object({
       localUrl: z.string().optional()
     }),
     environment: z.record(z.unknown()).optional(),
+    actionPlan: z
+      .object({ path: z.string(), actionCount: z.number().int().min(0) })
+      .optional(),
     pages: z.array(z.unknown()),
     concurrency: z.record(z.unknown()).optional(),
     status: z.enum(['created', 'running', 'completed', 'failed']),
@@ -106,7 +109,7 @@ const stateSchema = z.object({
     language: z.enum(['vi', 'en']),
     summary: z.record(z.unknown()).optional(),
     phaseCoverage: z.object({
-      phase1: z.array(z.enum(['typography', 'spacing', 'dom-w3c', 'a11y'])),
+      phase1: z.array(z.enum(['typography', 'spacing', 'dom-w3c', 'a11y', 'actions'])),
       phase2Status: z.enum(['not_run', 'partial', 'ran'])
     }),
     generatedAt: z.string(),

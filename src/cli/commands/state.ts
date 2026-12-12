@@ -3,7 +3,17 @@ import { validateStateContract } from '../../report/schema.js';
 
 export async function stateCommand(opts: Record<string, any>): Promise<number> {
   const outputRoot = opts.outputDir ?? process.cwd();
-  const state = loadState(opts.session, outputRoot);
+  let state;
+  try {
+    state = loadState(opts.session, outputRoot);
+  } catch (err) {
+    // --validate exists to diagnose a broken state; report it instead of crashing.
+    if (opts.validate) {
+      console.error('State INVALID:', (err as Error).message);
+      return 1;
+    }
+    throw err;
+  }
   if (opts.validate) {
     const result = validateStateContract(state);
     if (!result.valid) {

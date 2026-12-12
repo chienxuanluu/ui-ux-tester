@@ -156,3 +156,50 @@ rules:
     evidence_type: [computed]
     applicability:
       selector: button, a, input
+  - id: actions.trigger-missing
+    group: actions
+    phase: 1
+    title: Declared action trigger missing or unusable
+    standard: Shopify Theme Store requirements
+    standard_url: https://shopify.dev/docs/storefronts/themes/store/requirements
+    severity: major
+    method: interaction
+    evidence_type: [screenshot, dom]
+    applicability:
+      scope: document
+
+  - id: actions.no-effect
+    group: actions
+    phase: 1
+    title: Declared action produced no visible effect
+    standard: Shopify Theme Store requirements
+    standard_url: https://shopify.dev/docs/storefronts/themes/store/requirements
+    severity: major
+    method: interaction
+    evidence_type: [screenshot, dom]
+    applicability:
+      scope: document
+
+  - id: actions.close-failed
+    group: actions
+    phase: 1
+    title: Declared close step did not close the opened element
+    standard: WCAG 2.2 2.1.1
+    standard_url: https://www.w3.org/TR/WCAG22/#keyboard
+    severity: major
+    method: interaction
+    evidence_type: [screenshot, dom]
+    applicability:
+      scope: document
+
+  - id: actions.focus-return
+    group: actions
+    phase: 1
+    title: Focus not returned to the trigger after closing
+    standard: WCAG 2.2 2.4.3
+    standard_url: https://www.w3.org/TR/WCAG22/#focus-order
+    severity: minor
+    method: interaction
+    evidence_type: [screenshot, dom]
+    applicability:
+      scope: document

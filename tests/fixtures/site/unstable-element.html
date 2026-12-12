@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unstable element fixture</title>
+    <style>
+      body { font-size: 12px; line-height: 1; margin: 0; font-family: Arial, sans-serif; }
+      .spacer { height: 2400px; }
+    </style>
+  </head>
+  <body>
+    <h1>Unstable element page</h1>
+    <main>
+      <p class="stable-issue">Stable sibling issue with low contrast.</p>
+      <div class="spacer"></div>
+      <a class="unstable-target" href="">Unstable empty link</a>
+    </main>
+    <script>
+      // The target sits below the fold and detaches the first time it is scrolled
+      // into view: checks still see it, evidence capture finds nothing to shoot.
+      window.addEventListener(
+        'scroll',
+        function () {
+          var el = document.querySelector('.unstable-target');
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        },
+        { once: true }
+      );
+    </script>
+  </body>
+</html>

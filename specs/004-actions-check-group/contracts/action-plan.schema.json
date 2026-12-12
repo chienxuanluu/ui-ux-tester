@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/chienxuanluu/ui-ux-tester/specs/004-actions-check-group/contracts/action-plan.schema.json",
+  "title": "Action Plan",
+  "description": "Tester-supplied declaration of interactive storefront behaviors to exercise.",
+  "type": "object",
+  "required": ["version", "actions"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "actions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Action" }
+    }
+  },
+  "$defs": {
+    "Selector": { "type": "string", "minLength": 1 },
+    "Action": {
+      "type": "object",
+      "required": ["id", "page", "trigger", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "page": { "type": "string", "pattern": "^/.*" },
+        "trigger": { "$ref": "#/$defs/Selector" },
+        "interaction": { "type": "string", "enum": ["click", "select"], "default": "click" },
+        "option": { "type": "string", "minLength": 1 },
+        "by": { "type": "string", "enum": ["label", "value"], "default": "label" },
+        "expect": { "$ref": "#/$defs/Expectation" },
+        "close": { "$ref": "#/$defs/Close" },
+        "focusReturn": { "type": "boolean", "default": false }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "interaction": { "const": "select" } }, "required": ["interaction"] },
+          "then": { "required": ["option"] },
+          "else": { "not": { "required": ["option"] } }
+        },
+        {
+          "if": { "properties": { "interaction": { "const": "select" } }, "required": ["interaction"] },
+          "else": { "not": { "required": ["by"] } }
+        },
+        {
+          "if": { "properties": { "focusReturn": { "const": true } }, "required": ["focusReturn"] },
+          "then": { "required": ["close"] }
+        }
+      ]
+    },
+    "Expectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "visible": { "$ref": "#/$defs/Selector" },
+        "hidden": { "$ref": "#/$defs/Selector" },
+        "text": {
+          "type": "object",
+          "required": ["selector", "matches"],
+          "additionalProperties": false,
+          "properties": {
+            "selector": { "$ref": "#/$defs/Selector" },
+            "matches": { "type": "string", "minLength": 1 }
+          }
+        },
+        "timeoutMs": { "type": "integer", "minimum": 200, "maximum": 30000, "default": 3000 }
+      },
+      "oneOf": [
+        { "required": ["visible"] },
+        { "required": ["hidden"] },
+        { "required": ["text"] }
+      ]
+    },
+    "Close": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "click": { "$ref": "#/$defs/Selector" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["click"] }]
+    }
+  }
+}

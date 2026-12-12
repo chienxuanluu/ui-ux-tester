@@ -129,6 +129,7 @@ export interface Session {
   designSource: DesignSource;
   previewSource: PreviewSource;
   environment?: Record<string, unknown>;
+  actionPlan?: { path: string; actionCount: number };
   pages: Page[];
   concurrency?: Concurrency;
   status: SessionStatus;

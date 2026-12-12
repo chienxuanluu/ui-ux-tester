@@ -198,8 +198,29 @@ async function measureElement(element: Locator): Promise<Record<string, string>>
   });
 }
 
-function severityFor(property: string): Severity {
+export function severityFor(property: string, delta?: number): Severity {
   if (property === 'width' || property === 'height' || property === 'borderRadius') return 'minor';
+  if (delta === undefined || !Number.isFinite(delta)) return 'major';
+  const abs = Math.abs(delta);
+  const typography = new Set([
+    'fontSize',
+    'letterSpacing',
+    'lineHeight',
+    'paddingTop',
+    'paddingRight',
+    'paddingBottom',
+    'paddingLeft'
+  ]);
+  const spacing = new Set([
+    'marginTop',
+    'marginRight',
+    'marginBottom',
+    'marginLeft',
+    'gap',
+    'spacingAfter'
+  ]);
+  if (typography.has(property) && abs <= 1) return 'minor';
+  if (spacing.has(property) && abs <= 2) return 'minor';
   return 'major';
 }
 
@@ -394,7 +415,7 @@ export async function checkDesignParity(
             )
           ],
           standardRef: design.ref ?? 'design-context',
-          severity: severityFor(property)
+          severity: severityFor(property, cmp.delta)
         });
       }
     }
@@ -462,7 +483,7 @@ export async function checkDesignParity(
             )
           ],
           standardRef: design.ref ?? 'design-context',
-          severity: 'major'
+          severity: severityFor('spacingAfter', cmp.delta)
         };
 
         if (opts.evidenceDir && nextSelector) {

@@ -34,4 +34,29 @@ describe('spelling check', () => {
     expect(results.every((result) => result.status === 'pass')).toBe(true);
     await page.close();
   });
+
+  it('passes hyphenated compounds with valid parts', async () => {
+    const page = await browser.newPage({ viewport });
+    await page.setContent('<h1>TWO-WEEK TRIP</h1><p>all-terrain gear for CARRY-ON bags.</p>');
+    const results = await checkSpelling(page, 'home', viewport);
+    expect(results.every((result) => result.status === 'pass')).toBe(true);
+    await page.close();
+  });
+
+  it('passes allow-listed storefront terms', async () => {
+    const page = await browser.newPage({ viewport });
+    await page.setContent('<p>The rolltop bag from cinchgear.</p>');
+    const results = await checkSpelling(page, 'home', viewport);
+    expect(results.every((result) => result.status === 'pass')).toBe(true);
+    await page.close();
+  });
+
+  it('still flags a typo inside a hyphenated compound', async () => {
+    const page = await browser.newPage({ viewport });
+    await page.setContent('<p>Colection-sale now on.</p>');
+    const results = await checkSpelling(page, 'home', viewport);
+    const failure = results.find((result) => result.status === 'fail');
+    expect(failure?.title).toContain('Colection');
+    await page.close();
+  });
 });

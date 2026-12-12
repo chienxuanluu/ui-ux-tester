@@ -59,7 +59,9 @@ const ALLOW = new Set(
     'sizeguide',
     'giftcard',
     'storefront',
-    'subheading'
+    'subheading',
+    'rolltop',
+    'cinchgear'
   ].map((word) => word.toLowerCase())
 );
 
@@ -117,20 +119,24 @@ export async function checkSpelling(
   for (const sample of samples) {
     const words = sample.text.match(/[\p{L}][\p{L}'-]{2,}/gu) ?? [];
     for (const raw of words) {
-      const word = raw.replace(/^[-']+|[-']+$/g, '');
-      if (word.length < 3) continue;
-      if (/^[A-Z0-9]{2,}$/.test(word)) continue;
-      const lower = word.toLowerCase();
-      if (ALLOW.has(lower)) continue;
-      wordsChecked += 1;
-      if (isCorrect(word)) continue;
-      if (!issues.has(lower)) {
-        issues.set(lower, {
-          selector: sample.selector,
-          text: sample.text,
-          word,
-          suggestion: suggestions(word)[0]
-        });
+      // Hyphenated compounds are checked part by part so "all-terrain" passes
+      // while a typo like "Colection-sale" is still caught.
+      for (const rawPart of raw.split('-')) {
+        const word = rawPart.replace(/^[-']+|[-']+$/g, '');
+        if (word.length < 3) continue;
+        if (/^[A-Z0-9]{2,}$/.test(word)) continue;
+        const lower = word.toLowerCase();
+        if (ALLOW.has(lower)) continue;
+        wordsChecked += 1;
+        if (isCorrect(word)) continue;
+        if (!issues.has(lower)) {
+          issues.set(lower, {
+            selector: sample.selector,
+            text: sample.text,
+            word,
+            suggestion: suggestions(word)[0]
+          });
+        }
       }
     }
   }

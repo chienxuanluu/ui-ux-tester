@@ -103,7 +103,16 @@
           "additionalProperties": false
         },
         "status": { "type": "string", "enum": ["created", "running", "completed", "failed"] },
-        "tools": { "type": "object" }
+        "tools": { "type": "object" },
+        "actionPlan": {
+          "type": "object",
+          "required": ["path", "actionCount"],
+          "properties": {
+            "path": { "type": "string" },
+            "actionCount": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },
@@ -233,7 +242,7 @@
           "properties": {
             "phase1": {
               "type": "array",
-              "items": { "type": "string", "enum": ["typography", "spacing", "dom-w3c", "a11y"] }
+              "items": { "type": "string", "enum": ["typography", "spacing", "dom-w3c", "a11y", "actions"] }
             },
             "phase2Status": { "type": "string", "enum": ["not_run", "partial", "ran"] }
           },

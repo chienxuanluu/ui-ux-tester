@@ -48,7 +48,11 @@ export function addPageResult(
   findings: Finding[]
 ): void {
   page.checkResults = results;
-  state.session.pages.push(page);
+  const index = state.session.pages.findIndex(
+    (p) => p.id === page.id && p.viewport.name === page.viewport.name
+  );
+  if (index >= 0) state.session.pages[index] = page;
+  else state.session.pages.push(page);
   const map = new Map(state.findings.map((f) => [f.id, f]));
   for (const f of findings) map.set(f.id, f);
   state.findings = Array.from(map.values());

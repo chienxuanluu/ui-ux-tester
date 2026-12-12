@@ -49,4 +49,31 @@ describe('report/state schema', () => {
     };
     expect(() => validateState(bad as any)).toThrow();
   });
+
+  it('accepts the additive action-plan metadata and actions phase coverage', () => {
+    const state = {
+      ...validState,
+      session: {
+        ...validState.session,
+        actionPlan: { path: 'actions.json', actionCount: 2 }
+      },
+      report: {
+        ...validState.report,
+        phaseCoverage: {
+          phase1: ['typography', 'spacing', 'dom-w3c', 'a11y', 'actions'],
+          phase2Status: 'not_run'
+        }
+      }
+    };
+    expect(() => validateState(state)).not.toThrow();
+    expect(validateStateContract(state).valid).toBe(true);
+  });
+
+  it('still accepts older states without actionPlan', () => {
+    expect(validateStateContract(validState).valid).toBe(true);
+    const { actionPlan: _unused, ...legacySession } = validState.session;
+    expect(() =>
+      validateState({ ...validState, session: legacySession } as any)
+    ).not.toThrow();
+  });
 });

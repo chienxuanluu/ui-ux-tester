@@ -18,6 +18,7 @@ import { renderMarkdown } from '../../report/render-md.js';
 import type { CheckResult, Finding, Page, Viewport } from '../../types/domain.js';
 import type { DesignContext } from '../../design/compare.js';
 import { loadFigmaDesign } from '../../design/figma-adapter.js';
+import { loadActionPlan, assertPlanPages, type ActionPlan } from '../../config/action-plan.js';
 import { makeEvidence } from '../../browser/evidence.js';
 import { captureFindingEvidence } from '../../browser/evidence-capture.js';
 
@@ -25,6 +26,26 @@ function joinUrl(base: string, pagePath: string): string {
   const b = base.replace(/\/+$/, '');
   const p = pagePath.startsWith('/') ? pagePath : `/${pagePath}`;
   return b + p;
+}
+
+export function buildPageTasks(
+  pagePaths: string[],
+  viewports: Viewport[],
+  previewUrl: string
+): Array<{ pageId: string; url: string; viewport: Viewport }> {
+  const tasks: Array<{ pageId: string; url: string; viewport: Viewport }> = [];
+  const seen = new Set<string>();
+  for (const pagePath of pagePaths) {
+    const url = joinUrl(previewUrl, pagePath);
+    const pageId = pagePath.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'home';
+    for (const viewport of viewports) {
+      const key = `${pageId}|${url}|${viewport.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      tasks.push({ pageId, url, viewport });
+    }
+  }
+  return tasks;
 }
 
 export async function runCommand(opts: Record<string, any>): Promise<number> {
@@ -46,6 +67,19 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
         '  or --no-design (standards-only + advisory, no design parity)'
     );
     return 2;
+  }
+
+  // The action plan is validated before any browser or theme process starts.
+  let actionPlan: ActionPlan | undefined;
+  if (opts.actions) {
+    try {
+      actionPlan = loadActionPlan(opts.actions);
+      assertPlanPages(actionPlan, cfg.pages);
+    } catch (err) {
+      console.error((err as Error).message);
+      return 2;
+    }
+    if (!cfg.groups.includes('actions')) cfg.groups.push('actions');
   }
 
   let previewUrl = cfg.previewUrl ?? '';
@@ -71,6 +105,12 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
     }
 
     state = createSessionState(cfg, previewUrl);
+    if (actionPlan) {
+      state.session.actionPlan = { path: opts.actions, actionCount: actionPlan.actions.length };
+      if (!state.report.phaseCoverage.phase1.includes('actions')) {
+        state.report.phaseCoverage.phase1.push('actions');
+      }
+    }
 
     // Design context: explicit JSON file wins; otherwise try Figma adapter (fallback when no MCP client).
     if (opts.designContext) {
@@ -102,12 +142,7 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
   try {
     // One task per page × viewport. Concurrency is bounded by both maxPages and
     // maxContexts so a large --max-pages value cannot exceed the browser budget.
-    const tasks: Array<{ pageId: string; url: string; viewport: Viewport }> = [];
-    for (const pagePath of cfg.pages) {
-      const url = joinUrl(previewUrl, pagePath);
-      const pageId = pagePath.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'home';
-      for (const viewport of viewports) tasks.push({ pageId, url, viewport });
-    }
+    const tasks = buildPageTasks(cfg.pages, viewports, previewUrl);
     const caps = resolveConcurrency({ maxPages: cfg.maxPages, maxContexts: cfg.maxContexts });
     const limit = Math.max(1, Math.min(caps.maxPages, caps.maxContexts));
 
@@ -133,7 +168,9 @@ export async function runCommand(opts: Record<string, any>): Promise<number> {
           viewport: task.viewport,
           sessionId: state.session.id,
           design,
-          evidenceDir
+          evidenceDir,
+          actions: actionPlan,
+          pagePath: new URL(task.url).pathname
         });
 
         // Capture focused evidence first (element crop + annotated context), then the
