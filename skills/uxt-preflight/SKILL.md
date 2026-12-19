@@ -3,6 +3,8 @@ name: uxt-preflight
 description: Giai đoạn 0 của /ui-ux-tester — kiểm tra connector (ClickUp, Google Drive/Sheets, Figma, Chrome), đọc ClickUp task, tìm link Figma/demo/Sheet, tạo hoặc đọc state.json và trả danh sách thiếu. Tải trước mọi giai đoạn khác.
 user-invocable: false
 ---
+> Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](references/platform-tools.md).
+
 
 # Preflight
 
@@ -28,7 +30,7 @@ Mục tiêu: biết chắc đủ điều kiện chạy giai đoạn kế tiếp,
 
 ## 2. Connector
 
-Kiểm tra bằng ToolSearch (một lần, gộp truy vấn), không gọi thử tool ghi:
+Xác định nền tảng trước (xem platform-tools.md), ghi vào `state.notes`. Kiểm tra connector bằng cách tìm tool (Claude Code: ToolSearch một lần, gộp truy vấn; agy: danh sách tool + `agy mcp list`), không gọi thử tool ghi. Trên agy, "connector" = MCP server trong `~/.gemini/config/mcp_config.json`:
 
 | Connector | Dấu hiệu | Cần cho | Thiếu thì |
 |---|---|---|---|
@@ -37,7 +39,7 @@ Kiểm tra bằng ToolSearch (một lần, gộp truy vấn), không gọi thử
 | Google Sheets | `update_values`, `get_values` của Google Sheets | scope, testcase, execute (đọc case) | **Dừng trước scope.** Hỏi user kết nối Google Sheets |
 | Figma REST | biến `FIGMA_TOKEN` có giá trị (kiểm bằng `[ -n "$FIGMA_TOKEN" ]`, **không in token**) | mọi giai đoạn đọc Figma | Không chặn: dùng Figma MCP. Gợi ý user đặt token để tránh hạn mức MCP |
 | Figma MCP | `get_screenshot`, `get_metadata` | dự phòng khi không có token | Cả REST và MCP đều không có → hỏi user: kết nối Figma, hay dùng trình duyệt (cần đồng ý) |
-| Claude in Chrome | `mcp__claude-in-chrome__*` | execute | Dùng built-in browser cho trang localhost; trang khác → báo user |
+| Trình duyệt | Claude Code: Claude in Chrome (`mcp__claude-in-chrome__*`); agy: trình duyệt sẵn có của agy | execute | Claude Code: built-in browser cho trang localhost; trang khác → báo user |
 | context-mode | tool tên chứa `ctx_` hoặc `context-mode` | tuỳ chọn | Ghi note; dùng nguyên tắc script-trả-JSON-gọn |
 | graphify | thư mục có `graphify-out/` | tuỳ chọn (scope) | Bỏ qua |
 
@@ -55,7 +57,7 @@ Kiểm tra thêm `node` (cho `scripts/annotate.mjs`) và Chrome tại `/Applicat
 
 ## 4. Kích thước (để chỉnh effort)
 
-- **Lấy Figma vào cache ngay tại đây** (một lần cho cả task): có `FIGMA_TOKEN` → chạy `node "<PLUGIN_DIR>/scripts/figma-fetch.mjs" --file <fileKey> --node <nodeId>... --out .ui-ux-tester/<TASK_ID>/figma` (cache có rồi thì script trả ngay, không gọi API). `<PLUGIN_DIR>`: `CLAUDE_PLUGIN_ROOT`, hoặc `find ~/.claude/plugins -path '*ui-ux-tester*' -name figma-fetch.mjs | head -1`; ghi vào `state.notes`.
+- **Lấy Figma vào cache ngay tại đây** (một lần cho cả task): có `FIGMA_TOKEN` → chạy `node "<PLUGIN_DIR>/scripts/figma-fetch.mjs" --file <fileKey> --node <nodeId>... --out .ui-ux-tester/<TASK_ID>/figma` (cache có rồi thì script trả ngay, không gọi API). `<PLUGIN_DIR>`: theo bảng trong platform-tools.md (Claude Code: `CLAUDE_PLUGIN_ROOT` hoặc tìm trong `~/.claude/plugins`; agy: tìm trong `~/.gemini/config/plugins`); ghi vào `state.notes`.
 - `size.figma_sections`: số section trong `frame.json`. Không có token → `get_metadata` frame gốc (một lần), đếm con trực tiếp.
 - `size.testcases`: nếu đã có Sheet → đếm dòng có ID ở tab `Testcases`.
 

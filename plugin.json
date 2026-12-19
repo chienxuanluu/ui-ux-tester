@@ -1,0 +1,21 @@
+{
+  "name": "ui-ux-tester",
+  "displayName": "UI/UX Tester Kit",
+  "version": "0.3.0",
+  "description": "Một lệnh /ui-ux-tester <clickup-task>: đọc task → sinh Testing Scope → sinh Test case (Google Sheet) → so demo với Figma → tạo subtask Bug có ảnh khoanh → báo cáo.",
+  "author": {
+    "name": "chienxuanluu"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/chienxuanluu/ui-ux-tester",
+  "keywords": [
+    "qa",
+    "ui",
+    "ux",
+    "figma",
+    "clickup",
+    "testcase",
+    "testing-scope"
+  ],
+  "category": "Productivity"
+}

@@ -3,6 +3,8 @@ name: uxt-execute
 description: Giai đoạn 3 của /ui-ux-tester — so trang demo với Figma theo test case (từng section, typography, kích thước, trạng thái, responsive), ghép và khoanh ảnh lỗi, tạo subtask Bug trên ClickUp có ảnh trong mô tả, cập nhật Status test case. Figma lấy một lần vào cache (REST gọi gộp → MCP → trình duyệt khi user đồng ý).
 user-invocable: false
 ---
+> Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](../uxt-preflight/references/platform-tools.md).
+
 
 # Execute UI/UX test
 
@@ -12,7 +14,7 @@ user-invocable: false
 
 Trước khi mở bất kỳ trang nào, hỏi user một câu, liệt kê: các link demo sẽ mở, việc sẽ làm (đổi viewport, chụp màn hình, đọc style bằng JS). Đồng ý → áp dụng cho cả giai đoạn này. Gặp trang đăng nhập / storefront password / password store → **dừng, nhờ user tự nhập**, không nhập hộ.
 
-Trình duyệt: Claude in Chrome (đọc skill `anthropic-skills:chrome-browser` trước lần dùng đầu). Không có → built-in browser chỉ cho trang localhost; còn lại báo user.
+Trình duyệt: Claude Code → Claude in Chrome (đọc skill `anthropic-skills:chrome-browser` trước lần dùng đầu; không có → built-in browser chỉ cho trang localhost). agy → trình duyệt sẵn có của agy. Mọi ảnh chụp phải lưu ra file trong `RUN/shots/`.
 
 ## 1. Figma — cache → REST → MCP → trình duyệt
 
@@ -67,7 +69,7 @@ Mỗi điểm lệch (hoặc nhóm điểm cùng vùng) → một file spec rồ
 node "<PLUGIN_DIR>/scripts/annotate.mjs" RUN/specs/<n>.json
 ```
 
-`<PLUGIN_DIR>`: biến `CLAUDE_PLUGIN_ROOT` nếu có; không thì tìm một lần bằng `find ~/.claude/plugins -path '*ui-ux-tester*' -name annotate.mjs | head -1` và lưu vào `state.notes`.
+`<PLUGIN_DIR>`: lấy từ `state.notes` (preflight đã tìm, theo platform-tools.md).
 
 Spec: xem đầu file [scripts/annotate.mjs](../../scripts/annotate.mjs). Quy ước:
 
