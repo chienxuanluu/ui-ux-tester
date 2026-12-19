@@ -1,0 +1,71 @@
+---
+name: uxt-preflight
+description: Giai đoạn 0 của /ui-ux-tester — kiểm tra connector (ClickUp, Google Drive/Sheets, Figma, Chrome), đọc ClickUp task, tìm link Figma/demo/Sheet, tạo hoặc đọc state.json và trả danh sách thiếu. Tải trước mọi giai đoạn khác.
+user-invocable: false
+---
+
+# Preflight
+
+Mục tiêu: biết chắc đủ điều kiện chạy giai đoạn kế tiếp, với ít tool call nhất.
+
+## 1. State
+
+Đường dẫn: `.ui-ux-tester/<TASK_ID>/state.json` (thư mục làm việc hiện tại). Có rồi → đọc, **chỉ làm lại** các bước bên dưới cho mục còn trống hoặc khi user yêu cầu làm mới. Chưa có → tạo theo mẫu:
+
+```json
+{
+  "task": { "id": "", "custom_id": "", "name": "", "url": "", "list_id": "", "status": "" },
+  "inputs": { "figma": [], "demo": [], "spreadsheet": null },
+  "connectors": { "clickup": false, "drive": false, "sheets": false, "figma": false, "chrome": false, "context_mode": false, "graphify": false },
+  "size": { "figma_sections": null, "testcases": null },
+  "phases_done": [],
+  "bugs": [],
+  "notes": []
+}
+```
+
+`inputs.figma[]`: `{ "url", "fileKey", "nodeId", "label" }`. `inputs.demo[]`: `{ "url", "label" }`. `inputs.spreadsheet`: `{ "id", "url" }`.
+
+## 2. Connector
+
+Kiểm tra bằng ToolSearch (một lần, gộp truy vấn), không gọi thử tool ghi:
+
+| Connector | Dấu hiệu | Cần cho | Thiếu thì |
+|---|---|---|---|
+| ClickUp | `clickup_get_task` | mọi giai đoạn | **Dừng.** Nhờ user kết nối ClickUp |
+| Google Drive | `create_file`, `share_file` của Google Drive | scope, testcase | **Dừng trước scope.** Hỏi user kết nối Google Drive |
+| Google Sheets | `update_values`, `get_values` của Google Sheets | scope, testcase, execute (đọc case) | **Dừng trước scope.** Hỏi user kết nối Google Sheets |
+| Figma | `get_screenshot`, `get_design_context` | execute | Hỏi user: kết nối Figma, hay dùng trình duyệt thay (cần đồng ý) |
+| Claude in Chrome | `mcp__claude-in-chrome__*` | execute | Dùng built-in browser cho trang localhost; trang khác → báo user |
+| context-mode | tool tên chứa `ctx_` hoặc `context-mode` | tuỳ chọn | Ghi note; dùng nguyên tắc script-trả-JSON-gọn |
+| graphify | thư mục có `graphify-out/` | tuỳ chọn (scope) | Bỏ qua |
+
+Kiểm tra thêm `node` (cho `scripts/annotate.mjs`) và Chrome tại `/Applications/Google Chrome.app` hoặc biến `CHROME_PATH`. Thiếu → ghi vào danh sách thiếu của giai đoạn execute.
+
+## 3. Đọc task
+
+1. `clickup_get_task` (kèm subtasks). Ghi `task.*`.
+2. `clickup_get_task_comments` — chỉ quét tìm link và quy ước riêng (vd. "bỏ qua mobile"), ghi tóm tắt một dòng vào `notes`.
+3. Tìm link trong mô tả + comment + custom field:
+   - Figma: `figma.com/design/<fileKey>/...?node-id=<a-b>` → `nodeId = a:b`. Link không có `node-id` → ghi thiếu ("cần link Figma selection").
+   - Demo: link storefront / preview / staging / localhost không phải Figma, ClickUp, Google.
+   - Sheet: link `docs.google.com/spreadsheets/d/<id>` dưới tiêu đề `Tài liệu kiểm thử` hoặc tên `UI/UX Test — <TASK_ID>`.
+4. Đã có subtask `[Bug] …` → nạp vào `bugs` (id, tên, trạng thái) để giai đoạn execute không tạo trùng.
+
+## 4. Kích thước (để chỉnh effort)
+
+- `size.figma_sections`: nếu có Figma MCP → `get_metadata` frame gốc, đếm con trực tiếp. Không thì để null.
+- `size.testcases`: nếu đã có Sheet → đếm dòng có ID ở tab `Testcases`.
+
+## 5. Trả về (ngắn)
+
+```
+Task: <tên> (<id>) — <trạng thái>
+Figma: <n> link | Demo: <n> link | Sheet: có/chưa
+Connector: ClickUp ✓ Drive ✓ Sheets ✗ Figma ✓ Chrome ✓ context-mode ✗
+Giai đoạn đã xong: <...>
+Thiếu (chặn): <...>
+Thiếu (không chặn): <...>
+```
+
+Có mục **thiếu (chặn)** cho giai đoạn sắp chạy → dừng, hỏi user. Không tự tạo link, không đoán node-id.
