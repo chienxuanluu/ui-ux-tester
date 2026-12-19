@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ui-ux-tester",
+  "description": "UI/UX Tester Kit",
+  "owner": { "name": "chienxuanluu" },
+  "plugins": [
+    {
+      "name": "ui-ux-tester",
+      "description": "Testing scope → test case → so demo với Figma → Bug subtask trên ClickUp.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

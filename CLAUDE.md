@@ -6,6 +6,8 @@ Rules global (`~/.claude/CLAUDE.md`) vẫn áp dụng; file này chỉ bổ sung
 
 ## Cấu trúc
 
+- Plugin: `.claude-plugin/`, `commands/`, `skills/uxt-*`, `scripts/` — xem [README.md](README.md) và [docs/spec.md](docs/spec.md).
+
 - `tai_lieu_tham_khao/` — tài liệu nguồn (prompt gốc, mẫu, format). Chỉ đọc làm căn cứ, không sửa nội dung prompt gốc nếu chưa được yêu cầu.
   - `index.md` — workflow tổng và prompt execute test.
   - `gen_testing_scope.md`, `gen_testcase.md` — prompt sinh scope / test case.
