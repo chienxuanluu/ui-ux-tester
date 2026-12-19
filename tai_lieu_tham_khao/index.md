@@ -36,6 +36,7 @@ Test ClickUp task [TASK_ID] theo testcase trong task (đọc mô tả, link Figm
 1. Kết hợp speckit, graphify (nếu test trên project có source code để đọc map code nhanh hơn)
 2. Kết hợp estimated effort cho từng task để tối ưu budget 
 3. Nghiên cứu kết hợp https://github.com/mksglu/context-mode để tiết kiệm token mức tối đa 
+4. Áp dụng rules branch git hub khi làm việc
 
 
 # Output
