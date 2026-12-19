@@ -18,6 +18,24 @@ claude plugin marketplace add chienxuanluu/ui-ux-tester
 claude plugin install ui-ux-tester@ui-ux-tester
 ```
 
+## Dùng trên Antigravity (`agy`)
+
+1. Clone repo, cài plugin từ thư mục:
+   ```bash
+   git clone https://github.com/chienxuanluu/ui-ux-tester.git ~/ui-ux-tester
+   ```
+   ```bash
+   agy plugin install ~/ui-ux-tester
+   ```
+2. Thêm MCP server cho **ClickUp**, **Google Drive**, **Google Sheets** (agy không dùng connector của claude.ai). Bạn tự xác thực / nhập token:
+   ```bash
+   agy mcp add <tên> <command hoặc URL> [args...]
+   ```
+3. Đặt `FIGMA_TOKEN` (bắt buộc nên có trên agy để đọc Figma qua REST).
+4. Trong agy, gọi skill `ui-ux-tester` kèm task ID (lệnh được agy chuyển thành skill).
+
+Khác biệt so với Claude Code (hỏi lựa chọn, effort, trình duyệt, tên tool MCP): xem [platform-tools.md](skills/uxt-preflight/references/platform-tools.md). Cập nhật plugin: `git pull` trong thư mục clone rồi `agy plugin install` lại.
+
 ## Cần có
 
 - Connector: **ClickUp**, **Google Drive**, **Google Sheets**, **Figma**; trình duyệt **Claude in Chrome**.

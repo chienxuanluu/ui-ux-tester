@@ -3,6 +3,8 @@ name: uxt-testcase
 description: Giai đoạn 2 của /ui-ux-tester — sinh hoặc cập nhật test case từ Testing Scope đã chốt, ghi vào tab "Testcases" của Google Sheet của task theo đúng format mẫu. Hỏi lại các điểm "Cần xác nhận".
 user-invocable: false
 ---
+> Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](../uxt-preflight/references/platform-tools.md).
+
 
 # Test case
 

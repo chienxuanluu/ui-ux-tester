@@ -3,6 +3,8 @@ name: uxt-testing-scope
 description: Giai đoạn 1 của /ui-ux-tester — sinh hoặc cập nhật Testing Scope (6 mục) cho một ClickUp task, ghi vào tab "Testing Scope" của Google Sheet của task, share link và gắn vào task. Hỏi lại các điểm "Cần xác nhận" đến khi chốt.
 user-invocable: false
 ---
+> Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](../uxt-preflight/references/platform-tools.md).
+
 
 # Testing Scope
 
@@ -69,7 +71,7 @@ Ghi bằng `clickup_update_task` `markdown_description`. Mô tả gốc có ản
 
 ## 4. Hỏi lại điểm mơ hồ
 
-Gom mọi ô "Cần xác nhận" thành câu hỏi (tối đa 4 câu / lượt, AskUserQuestion khi có lựa chọn rõ, còn lại hỏi trong chat). Cập nhật Sheet theo câu trả lời. Lặp đến khi hết, hoặc user nói "chốt".
+Gom mọi ô "Cần xác nhận" thành câu hỏi (tối đa 4 câu / lượt, hỏi dạng lựa chọn khi có lựa chọn rõ (Claude Code: AskUserQuestion), còn lại hỏi trong chat). Cập nhật Sheet theo câu trả lời. Lặp đến khi hết, hoặc user nói "chốt".
 
 ## 5. Kết thúc
 

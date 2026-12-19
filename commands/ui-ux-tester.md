@@ -2,6 +2,8 @@
 description: Test UI/UX một ClickUp task từ đầu đến cuối — Testing Scope → Test case (Google Sheet) → so demo với Figma → subtask Bug có ảnh khoanh → báo cáo. Chạy tiếp từ giai đoạn chưa xong.
 argument-hint: <task-id | link> [scope | testcase | execute | report] | help
 ---
+> Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](../skills/uxt-preflight/references/platform-tools.md).
+
 
 Lệnh điều phối của UI/UX Tester Kit. Bạn chỉ điều phối: mỗi giai đoạn có skill riêng, tải skill đó rồi làm đúng theo nó.
 
@@ -27,7 +29,7 @@ Trước khi chạy: clone Figma ra space riêng, gắn link Figma selection + l
 1. **Tách tham số**: `<task>` (ID hoặc link — lấy ID từ link `/t/<id>`) và giai đoạn (tuỳ chọn).
 2. **Preflight — luôn chạy**: tải skill `uxt-preflight`. Nó tạo/đọc `.ui-ux-tester/<TASK_ID>/state.json` và trả danh sách thiếu. Thiếu thứ gì chặn giai đoạn kế tiếp → báo user và dừng.
 3. **Chọn giai đoạn**: theo tham số, hoặc giai đoạn đầu tiên chưa có trong `state.phases_done`, theo thứ tự `scope → testcase → execute → report`.
-4. **Effort**: trước mỗi giai đoạn, so mức đề xuất (bảng dưới, đã điều chỉnh theo `state.size`) với mức đang chạy. Khác → hỏi bằng nút chọn đúng theo mục 3 rules global (`Giai đoạn <n>: <việc> · đề xuất <mức> · đang chạy <mức>`). Khớp → báo một dòng rồi làm.
+4. **Effort**: trước mỗi giai đoạn, so mức đề xuất (bảng dưới, đã điều chỉnh theo `state.size`) với mức đang chạy. Khác → Claude Code: hỏi bằng nút chọn đúng theo mục 3 rules global; agy: báo mức đề xuất một dòng (agy không đổi effort trong phiên — user chạy lại `agy --effort <mức>` nếu muốn) (`Giai đoạn <n>: <việc> · đề xuất <mức> · đang chạy <mức>`). Khớp → báo một dòng rồi làm.
 5. **Chạy giai đoạn** bằng skill tương ứng. Xong → ghi vào `state.phases_done`, cập nhật state.
 6. **Điểm dừng**: giai đoạn scope và testcase kết thúc khi user đã trả lời hết "Cần xác nhận". Hỏi gom một lần (tối đa 4 câu / lượt), không hỏi rải rác.
 7. Không có tham số giai đoạn → sau khi xong một giai đoạn, hỏi một câu "Chạy tiếp <giai đoạn kế>?" rồi mới sang.
