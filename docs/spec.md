@@ -38,8 +38,7 @@ Không có giai đoạn → chạy tiếp từ giai đoạn chưa xong. Có giai
 |---|---|---|
 | Đọc task, comment, subtask | ClickUp connector | — (dừng, báo) |
 | Sheet: tạo, ghi, share | Google Drive `create_file` + `share_file`; Google Sheets `update_spreadsheet` / `update_values` / `get_values` | — (dừng, hỏi kết nối) |
-| Figma: giá trị | Figma MCP `get_design_context`, `get_metadata`, `get_variable_defs` | Trình duyệt (hỏi trước) |
-| Figma: ảnh | Figma MCP `get_screenshot` (URL → curl về file) | Trình duyệt (hỏi trước) |
+| Figma: giá trị + ảnh | Cache `RUN/figma/` ← `scripts/figma-fetch.mjs` (REST, `FIGMA_TOKEN`, gọi gộp, lấy một lần ở preflight) | Figma MCP (`get_metadata`, `get_screenshot`, `get_design_context` theo section, ghi lại vào cache) → trình duyệt (hỏi trước) |
 | Demo: style, vị trí | Claude in Chrome `javascript_tool` + `references/collect-styles.js` | Built-in browser |
 | Demo: ảnh | Chrome `computer screenshot` với `save_to_disk` | — |
 | Ghép + khoanh ảnh | `scripts/annotate.mjs` (Node + Chrome headless, không cần thư viện) | — |
