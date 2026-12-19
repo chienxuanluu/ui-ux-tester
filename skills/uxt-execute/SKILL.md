@@ -1,6 +1,6 @@
 ---
 name: uxt-execute
-description: Giai đoạn 3 của /ui-ux-tester — so trang demo với Figma theo test case (từng section, typography, kích thước, trạng thái, responsive), ghép và khoanh ảnh lỗi, tạo subtask Bug trên ClickUp có ảnh trong mô tả, cập nhật Status test case. Đọc Figma qua MCP trước, trình duyệt chỉ khi user đồng ý.
+description: Giai đoạn 3 của /ui-ux-tester — so trang demo với Figma theo test case (từng section, typography, kích thước, trạng thái, responsive), ghép và khoanh ảnh lỗi, tạo subtask Bug trên ClickUp có ảnh trong mô tả, cập nhật Status test case. Figma lấy một lần vào cache (REST gọi gộp → MCP → trình duyệt khi user đồng ý).
 user-invocable: false
 ---
 
@@ -14,13 +14,26 @@ Trước khi mở bất kỳ trang nào, hỏi user một câu, liệt kê: các
 
 Trình duyệt: Claude in Chrome (đọc skill `anthropic-skills:chrome-browser` trước lần dùng đầu). Không có → built-in browser chỉ cho trang localhost; còn lại báo user.
 
-## 1. Figma — MCP trước
+## 1. Figma — cache → REST → MCP → trình duyệt
 
-1. `create_session` với `fileKey` (một lần, dùng lại `sessionId`).
-2. `get_metadata` frame chính → danh sách section (tên, x, y, w, h) + độ rộng frame `FW` (thường 1440). Frame tablet/mobile cùng trang (tên chứa Tablet/Mobile/768/375…) → ghi lại để test responsive.
-3. Ảnh frame: `get_screenshot` với `maxDimension` = max(FW, chiều cao frame) (tối đa 4096; frame cao hơn → chụp từng section bằng nodeId của section) → curl URL về `RUN/shots/figma-<section>.png`. **Không** dùng base64.
-4. Giá trị chuẩn: `get_design_context` **từng section** (không gọi cho cả frame) + `get_variable_defs` một lần. Chỉ giữ: text, font-family, size, weight, line-height, letter-spacing, color, kích thước ảnh/container, gap chính.
-5. MCP lỗi (hết quota, không có quyền, file chưa clone về space của user) → **hỏi user** trước khi chuyển sang đọc Figma trên trình duyệt (panel Typography/Fill).
+Mục tiêu: mỗi task lấy Figma **một lần**, mọi lần chạy sau đọc cache. Thư mục cache: `RUN/figma/`.
+
+1. **Cache / REST** — chạy (một lệnh cho mọi frame: desktop + tablet/mobile nếu có link):
+
+   ```bash
+   node "<PLUGIN_DIR>/scripts/figma-fetch.mjs" --file <fileKey> --node <nodeId> [--node <nodeId>...] --out RUN/figma
+   ```
+
+   - Exit 0 → dùng kết quả (`cached: true` = không tốn lệnh gọi nào). Mỗi frame có `frame.json` (section + rect + ảnh), `texts.json` (typography, line-height đã theo em), `img/<section>.png`, `img/_frame.png`. **Không đọc `raw.json`** trừ khi thiếu dữ liệu.
+   - User yêu cầu làm mới (design vừa sửa) → thêm `--refresh`.
+   - Exit 3 (không có `FIGMA_TOKEN`) → bước 2. Exit 4 (rate limit REST) / 5 (không có quyền) → bước 2, ghi lý do vào `state.notes`.
+2. **Figma MCP** (chỉ khi bước 1 không dùng được) — gọi ít nhất có thể rồi **tự ghi vào cùng cấu trúc cache** ở trên để lần sau không gọi lại:
+   - `create_session` một lần; `get_metadata` frame → section + rect; `get_screenshot` cả frame (`maxDimension` = max(FW, cao), tối đa 4096, curl URL về `img/_frame.png`, không base64).
+   - `get_design_context` chỉ cho section đang có test case liên quan, không gọi cả frame.
+   - MCP báo hết quota / rate limit → dừng gọi MCP, sang bước 3.
+3. **Trình duyệt** — **hỏi user** trước, rồi đọc Figma (panel Typography/Fill) cho phần còn thiếu. Gợi ý user đặt `FIGMA_TOKEN` để lần sau không phải làm vậy.
+
+Độ rộng frame `FW` = `frame.json.width` (thường 1440). Toạ độ trong `texts.json` / `sections[].rect` tính từ góc frame.
 
 ## 2. Demo — cùng chiều rộng
 
@@ -58,7 +71,8 @@ node "<PLUGIN_DIR>/scripts/annotate.mjs" RUN/specs/<n>.json
 
 Spec: xem đầu file [scripts/annotate.mjs](../../scripts/annotate.mjs). Quy ước:
 
-- `design.scale` / `demo.scale` = `"auto"` với `refWidth` = `FW` (Figma) và `innerWidth` (demo) — script tự xử lý retina / ảnh thu nhỏ.
+- Ảnh design: `RUN/figma/<frame>/img/_frame.png` với `refWidth` = `FW`, toạ độ theo frame. Không có `_frame.png` (frame quá lớn) → dùng `img/<section>.png` với `refWidth` = độ rộng section, toạ độ = rect − góc section (`sections[].rect`).
+- `design.scale` / `demo.scale` = `"auto"` với `refWidth` như trên (Figma) và `innerWidth` (demo) — script tự xử lý retina / ảnh thu nhỏ.
 - `crop` quanh vùng lỗi + ~80px lề, cùng vùng ở cả hai bên.
 - `boxes[].label`: nhãn ngắn (vd. `14px / 1.8em`).
 - `lines`: `design` / `demo` có giá trị cụ thể (vd. `14px / 1.5em / #1A1A1A` vs `14px / 1.8em / #6B6B6B`), `conclusion` một câu kết luận lỗi.

@@ -13,7 +13,7 @@ Skill này **ghi đè** phần lưu trữ của prompt gốc: không dùng Googl
 ## 1. Thu thập căn cứ (gọn)
 
 - Task: mô tả, acceptance criteria, ảnh đính kèm, comment làm rõ (đã có tóm tắt trong `state.notes`; chỉ đọc lại comment khi cần chi tiết).
-- Figma: `get_metadata` frame chính để biết danh sách section (đủ cho phạm vi UI; chưa cần đo style).
+- Figma: danh sách section từ cache `RUN/figma/<frame>/frame.json` (preflight đã lấy). Chưa có cache → `get_metadata` frame chính một lần. Không gọi `get_design_context` ở giai đoạn này.
 - Code: chỉ khi thư mục hiện tại là source của project được test. Có `graphify-out/` → hỏi graph trước, rồi mới đọc file. Xác định đúng branch/PR của task.
 - Tester phụ trách: assignee QA của task, hoặc user hiện tại (`clickup_get_user`). Ngày lập theo giờ Việt Nam.
 

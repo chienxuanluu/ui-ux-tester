@@ -35,7 +35,8 @@ Kiểm tra bằng ToolSearch (một lần, gộp truy vấn), không gọi thử
 | ClickUp | `clickup_get_task` | mọi giai đoạn | **Dừng.** Nhờ user kết nối ClickUp |
 | Google Drive | `create_file`, `share_file` của Google Drive | scope, testcase | **Dừng trước scope.** Hỏi user kết nối Google Drive |
 | Google Sheets | `update_values`, `get_values` của Google Sheets | scope, testcase, execute (đọc case) | **Dừng trước scope.** Hỏi user kết nối Google Sheets |
-| Figma | `get_screenshot`, `get_design_context` | execute | Hỏi user: kết nối Figma, hay dùng trình duyệt thay (cần đồng ý) |
+| Figma REST | biến `FIGMA_TOKEN` có giá trị (kiểm bằng `[ -n "$FIGMA_TOKEN" ]`, **không in token**) | mọi giai đoạn đọc Figma | Không chặn: dùng Figma MCP. Gợi ý user đặt token để tránh hạn mức MCP |
+| Figma MCP | `get_screenshot`, `get_metadata` | dự phòng khi không có token | Cả REST và MCP đều không có → hỏi user: kết nối Figma, hay dùng trình duyệt (cần đồng ý) |
 | Claude in Chrome | `mcp__claude-in-chrome__*` | execute | Dùng built-in browser cho trang localhost; trang khác → báo user |
 | context-mode | tool tên chứa `ctx_` hoặc `context-mode` | tuỳ chọn | Ghi note; dùng nguyên tắc script-trả-JSON-gọn |
 | graphify | thư mục có `graphify-out/` | tuỳ chọn (scope) | Bỏ qua |
@@ -54,7 +55,8 @@ Kiểm tra thêm `node` (cho `scripts/annotate.mjs`) và Chrome tại `/Applicat
 
 ## 4. Kích thước (để chỉnh effort)
 
-- `size.figma_sections`: nếu có Figma MCP → `get_metadata` frame gốc, đếm con trực tiếp. Không thì để null.
+- **Lấy Figma vào cache ngay tại đây** (một lần cho cả task): có `FIGMA_TOKEN` → chạy `node "<PLUGIN_DIR>/scripts/figma-fetch.mjs" --file <fileKey> --node <nodeId>... --out .ui-ux-tester/<TASK_ID>/figma` (cache có rồi thì script trả ngay, không gọi API). `<PLUGIN_DIR>`: `CLAUDE_PLUGIN_ROOT`, hoặc `find ~/.claude/plugins -path '*ui-ux-tester*' -name figma-fetch.mjs | head -1`; ghi vào `state.notes`.
+- `size.figma_sections`: số section trong `frame.json`. Không có token → `get_metadata` frame gốc (một lần), đếm con trực tiếp.
 - `size.testcases`: nếu đã có Sheet → đếm dòng có ID ở tab `Testcases`.
 
 ## 5. Trả về (ngắn)

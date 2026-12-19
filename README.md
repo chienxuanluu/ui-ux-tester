@@ -22,6 +22,7 @@ claude plugin install ui-ux-tester@ui-ux-tester
 
 - Connector: **ClickUp**, **Google Drive**, **Google Sheets**, **Figma**; trình duyệt **Claude in Chrome**.
 - `node` và Google Chrome (script ghép ảnh dùng Chrome headless; đặt `CHROME_PATH` nếu Chrome ở chỗ khác).
+- **Khuyến nghị: `FIGMA_TOKEN`** (Figma → Settings → Security → Personal access token, quyền đọc file). Đặt trong shell, ví dụ `export FIGMA_TOKEN=...` trong `~/.zshrc`. Có token, plugin lấy Figma bằng REST API gọi gộp (~2 request mỗi frame) rồi lưu cache, không tốn hạn mức Figma MCP. Không có token → dùng Figma MCP.
 - Tuỳ chọn: [context-mode](https://github.com/mksglu/context-mode) (cần Node ≥ 24.15) để giảm token; graphify khi test project có source code.
 
 ## Trước khi chạy (làm tay)
@@ -40,6 +41,7 @@ claude plugin install ui-ux-tester@ui-ux-tester
 | `skills/uxt-execute` | So demo với Figma, ảnh khoanh, subtask Bug |
 | `skills/uxt-report` | Báo cáo cuối |
 | `scripts/annotate.mjs` | Ghép + khoanh ảnh design / demo |
+| `scripts/figma-fetch.mjs` | Lấy Figma qua REST (gọi gộp, cache, xử lý 429) |
 | `docs/spec.md` | Spec |
 
 State và ảnh mỗi lần chạy nằm ở `.ui-ux-tester/<TASK_ID>/` trong thư mục đang làm việc.

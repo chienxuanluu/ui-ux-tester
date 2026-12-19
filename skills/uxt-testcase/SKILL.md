@@ -28,7 +28,7 @@ Nội dung chuyên môn theo **[references/prompt.md](references/prompt.md)** (�
 
 - Dữ liệu từ dòng 6. ID dạng `TC-001`. `Test Item` = khu vực/section (vd. `Header`, `Hero banner`); `Test scenario` bắt đầu bằng mã liên kết `[YC-01]`, `[Scope 4]`, `[Scope 5]`.
 - Steps: `Step 1: …` xuống dòng `Step 2: …` trong cùng ô. Expected Results đánh số theo step khi có nhiều kết quả.
-- Case UI/UX so với Figma: Expected ghi giá trị đo được từ Figma khi đã có (font-size/weight, line-height theo **em**, màu hex, kích thước) — đây là căn cứ cho giai đoạn execute.
+- Case UI/UX so với Figma: Expected ghi giá trị lấy từ cache `RUN/figma/<frame>/texts.json` (font-size/weight, line-height theo **em**, màu hex, kích thước) — đây là căn cứ cho giai đoạn execute. Không gọi Figma MCP để lấy giá trị ở giai đoạn này; chưa có cache thì để giá trị cho giai đoạn execute đo.
 - Status = `Not Run`; để trống các cột kết quả. Case chờ xác nhận: Status = `Cần xác nhận` (nếu có trong dropdown), Expected = `Cần xác nhận: <câu hỏi>`.
 - Ghi bằng **một** `update_values` (hoặc `append_values` khi bổ sung). Định dạng wrap text + độ rộng cột bằng một `update_spreadsheet`.
 
