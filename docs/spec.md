@@ -21,6 +21,7 @@ Không có giai đoạn → chạy tiếp từ giai đoạn chưa xong. Có giai
 | 2 | Test case | `uxt-testcase` | medium | Tab `Testcases` trên cùng Sheet | Có "Cần xác nhận" |
 | 3 | Execute | `uxt-execute` | high | Subtask `[Bug] …` + ảnh khoanh | Trước khi mở trình duyệt, gặp đăng nhập, MCP lỗi |
 | 4 | Báo cáo | `uxt-report` | low | Báo cáo tiếng Việt trong chat | — |
+| — | Recheck (gọi riêng) | `uxt-recheck` | medium | Bảng đạt / còn lỗi / lỗi mới | Trước khi ghi bất cứ gì lên ClickUp |
 
 **Effort:** đầu mỗi giai đoạn, lệnh điều phối áp dụng mục 3 rules global (so mức đề xuất với mức đang chạy, hỏi bằng nút chọn nếu khác). Mức đề xuất có thể nâng một bậc theo kích thước task: >8 section Figma hoặc >30 test case → nâng giai đoạn tương ứng một bậc.
 
@@ -68,3 +69,16 @@ Plugin được phát triển theo speckit: spec (file này) → plan → tasks 
 1. `markdown_description` có nhúng được ảnh từ URL attachment ClickUp không.
 2. List chứa task có task type `Bug` không (nếu không, tạo subtask thường với tiền tố `[Bug]`).
 3. Email assignee lấy được từ ClickUp để share quyền sửa Sheet không.
+
+## 9. Bài học từ lần chạy tay (2026-12-19)
+
+So sánh task chạy tay theo skill với task chạy bằng plugin:
+
+1. Mỗi case Fail phải có bug hoặc lý do (execute §7).
+2. Typography so **mọi** text bằng `compare-texts.mjs`, gộp lệch cùng loại qua nhiều section thành một bug.
+3. Quy ước bug bắt buộc: task type `Bug`, mô tả chỉ có ảnh nhúng.
+4. Ghi Status vào Sheet theo tên cột, từng ô, không đụng header.
+5. Checklist chung của team (Theme Frontend) theo loại trang.
+6. Phân loại `bug` / `global` / `content` / `note`; `global` và `content` hỏi user một lần trước khi tạo bug (các bug bị Reject khi chạy tay đều thuộc `content`).
+7. Giai đoạn `recheck` cho vòng dev sửa → test lại.
+8. Nhiều workspace ClickUp: lưu và truyền `workspace_id`.
