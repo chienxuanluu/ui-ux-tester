@@ -42,24 +42,56 @@ Mục tiêu: mỗi task lấy Figma **một lần**, mọi lần chạy sau đ�
 1. Mở demo, đặt viewport rộng đúng `FW`: `resize_window`, rồi kiểm `innerWidth` bằng JS; lệch → chỉnh tiếp. Không so khi khác kích thước.
 2. Với từng section (theo thứ tự trên → dưới):
    - Tìm selector section trên demo (`find` / `read_page` giới hạn, không đọc cả trang).
-   - Gửi [references/collect-styles.js](references/collect-styles.js) vào `javascript_tool` với `ROOT` = selector đó → JSON gọn. Output > ~8KB hoặc có context-mode → chạy qua context-mode / ghi ra `RUN/styles-<section>.json`, chỉ đọc phần cần.
+   - Gửi [references/collect-styles.js](references/collect-styles.js) vào `javascript_tool` với `ROOT` = selector đó, `LIMIT` = 200 → **luôn ghi kết quả ra** `RUN/styles-<section>.json` (thêm khoá `"section": "<slug Figma tương ứng>"`), không đọc lại toàn bộ vào hội thoại. Có context-mode → chạy qua context-mode.
    - `scroll_to` section, ghi `scrollY`, `computer screenshot` với `save_to_disk: true` → `RUN/shots/demo-<section>.png`. Ảnh là viewport: toạ độ dùng khi khoanh = toạ độ trang − `scrollY` lúc chụp.
 3. Xong → trả viewport về mặc định (`resize_window` preset desktop / kích thước ban đầu).
 
 ## 3. So sánh
 
-Theo từng section, đối chiếu test case liên quan và tìm:
+### 3a. Typography + chính tả — bằng script, cho **mọi** text
 
-- Thiếu / thừa phần tử; text sai chính tả, text lặp; thứ tự sai.
-- Kích thước ảnh, độ rộng container (`maxWidth`, rect), khoảng cách lớn.
+```bash
+node "<PLUGIN_DIR>/scripts/compare-texts.mjs" --figma RUN/figma/<frame>/texts.json \
+     --demo RUN/styles-<s1>.json --demo RUN/styles-<s2>.json ... \
+     [--wireframe] --out RUN/compare-<frame>.json
+```
+
+`--wireframe` khi tên task chứa "Wireframe" (bỏ font-family). Đọc **phần `summary` trước**, rồi từng nhóm; không in cả file. Script đã:
+
+- Ghép text Figma ↔ demo theo nội dung (giống ≥ 0.8 nhưng khác chữ → `spelling`: nghi sai chính tả / sai nội dung).
+- So font-size (> 1px), font-weight, line-height **theo em, 3 số lẻ** (> 0.05em), màu hex + opacity, font-family, letter-spacing (> 0.5px), hoa/thường thực tế.
+- **Gộp** cùng một lệch qua nhiều section thành một `group` (vd. `line-height 1.286em → 1.4em` ở hero, about, blog).
+- Đánh dấu `global: true` khi màu / font-family / letter-spacing lệch giống nhau ở ≥ 3 section — dấu hiệu token toàn trang.
+- `notes`: lệch nhỏ, line-height Auto → chỉ ghi chú, **không** tạo bug.
+- `missing`: text có trong Figma, không thấy trên demo → kiểm bằng mắt (thiếu phần tử, hay đổi nội dung).
+
+Mỗi `group` (không global) là ứng viên **một** bug. Typography Fail trong test case mà `groups` rỗng → kiểm lại input (thiếu section nào, `LIMIT` đủ chưa) trước khi kết luận Pass.
+
+### 3b. Bằng mắt + DOM — theo từng section
+
+- Thiếu / thừa phần tử; text lặp; thứ tự sai; ảnh sai / lặp trong cùng section.
+- Kích thước ảnh, độ rộng container (`maxWidth`, rect), chiều cao section, gap chính.
 - Trạng thái mặc định (tab/accordion mở sẵn, slide đầu, nút active).
-- Typography từng text: font-size, font-weight, line-height, color, font-family (**bỏ font-family nếu tên task chứa "Wireframe"**).
-- **Line-height luôn theo em**: `px / font-size` (25.2px với 14px = 1.8em; 150% = 1.5em). Ghi cả hai theo em, có thể kèm px.
-- Responsive tablet/mobile: chỉ so khi Figma có frame tương ứng (lặp bước 2 với độ rộng frame đó). Không có frame → chỉ ghi lỗi vỡ layout rõ ràng (tràn ngang, chữ đè nhau), còn lại ghi "chưa kiểm tra — không có design".
+- Responsive tablet/mobile: chỉ so khi Figma có frame tương ứng (lặp bước 2 + 3a với độ rộng frame đó). Không có frame → chỉ ghi lỗi vỡ layout rõ ràng (tràn ngang, chữ đè nhau), còn lại ghi "chưa kiểm tra — không có design".
 
-**Ngưỡng**: lệch ≤ 1px hoặc ≤ 0.05em, hoặc line-height Figma = "Auto" → chỉ ghi chú trong báo cáo, **không** tạo bug. Màu: so hex; khác do alpha/overlay → ghi chú, xác minh bằng zoom trước khi tạo bug.
+### 3c. Checklist chung của team (luôn chạy, nhanh)
 
-Kết quả mỗi điểm lệch ghi vào `RUN/findings.json`: `{ section, kind, element, design, demo, rects: {design, demo}, case_ids }`.
+Theo [references/team-checklist.md](references/team-checklist.md): chính tả, hover button/link/menu, badge đồng bộ, giá sale khác biệt và thống nhất toàn trang, không lặp text/ảnh/sản phẩm trong một section, link không `#`/không 404, ảnh nét.
+
+### 3d. Phân loại trước khi tạo bug
+
+Mỗi phát hiện ghi vào `RUN/findings.json` với `class`:
+
+| class | Khi nào | Xử lý |
+|---|---|---|
+| `bug` | Lệch style/layout của theme so với Figma, vượt ngưỡng | Tạo bug (bước 5) |
+| `global` | `group.global = true` (token toàn trang: màu chữ, font, letter-spacing) | **Hỏi user một lần** cho tất cả nhóm global: "chủ định hay lỗi?" Lỗi → một bug chung |
+| `content` | Khác do dữ liệu store / nội dung nhập (tên menu, tên sản phẩm, ngày, ảnh sản phẩm, số item), hoặc design có thể chủ ý khác | Gom thành danh sách "Cần xác nhận", hỏi user **một lần**; chỉ tạo bug cho mục user xác nhận là lỗi |
+| `note` | Lệch nhỏ, Auto, alpha/overlay chưa chắc | Chỉ ghi chú báo cáo |
+
+Bài học từ lần chạy tay: các bug bị Reject đều thuộc loại `content` (menu "Preset", text case trên mobile, bố cục ảnh do nội dung) — không tạo bug cho loại này khi chưa hỏi.
+
+Mỗi phát hiện: `{ id, class, section, kind, element, design, demo, rects: {design, demo}, case_ids, group }`.
 
 ## 4. Ảnh lỗi
 
@@ -82,20 +114,32 @@ Spec: xem đầu file [scripts/annotate.mjs](../../scripts/annotate.mjs). Quy ư
 
 ## 5. Subtask Bug
 
-1. **Gộp**: lỗi cùng loại (vd. cùng sai line-height ở nhiều text, cùng sai màu nút) → một subtask, nhiều ảnh.
-2. **Chống trùng**: so với `state.bugs` và danh sách subtask hiện tại (`clickup_get_task` subtasks). Đã có bug cùng vị trí + cùng lỗi → không tạo mới; trạng thái **Reject → không sửa**, ghi vào báo cáo.
-3. **Tên**: `[Bug] <vị trí>: <lỗi, demo vs design>` — line-height theo em, vd. `[Bug] Hero title: line-height 1.8em, design 1.5em`.
-4. **Tạo**: `clickup_create_task` với `list_id = state.task.list_id`, `parent = state.task.id`, `task_type = "Bug"`. Lỗi vì không có type Bug → tạo lại không có `task_type`, ghi chú báo cáo. Không đặt mô tả chữ.
-5. **Ảnh vào mô tả** (chỉ ảnh đã khoanh trong `RUN/bugs/`):
-   - `clickup_request_attachment_upload` với `task_id` = subtask → làm theo hướng dẫn trả về (upload bằng `curl`) → lấy URL attachment.
-   - `clickup_update_task` `markdown_description` = các dòng `![](<url>)`, không chữ.
-   - **Lần đầu trong mỗi run**: `clickup_get_task` subtask đó để xác nhận ảnh hiện trong mô tả. Không hiện → dừng tạo tiếp, hỏi user: (a) chấp nhận ảnh nằm ở Attachments, hay (b) upload qua giao diện web ClickUp (cần đồng ý mở trình duyệt). Ghi lựa chọn vào `state.notes` để lần sau không hỏi lại.
-6. Ghi `state.bugs += { id, name, images, case_ids }`.
+Quy ước (bắt buộc, giống bug team tạo tay):
 
-## 6. Cập nhật test case
+- **Task type `Bug`**. Trước khi tạo bug đầu tiên, kiểm list có type `Bug` (tạo thử bug đầu với `task_type = "Bug"`; lỗi do không có type → **dừng, hỏi user**, không tự tạo bug không có type).
+- **Tên**: `[Bug] <vị trí>: <lỗi, demo vs design>` — giá trị cụ thể, line-height theo em. Bug gộp nhiều section ghi vị trí dạng nhóm, vd. `[Bug] Text mô tả 14px (About, Hero, Blog, FAQ): line-height 1.4em, design 1.286em`.
+- **Mô tả CHỈ có ảnh đã khoanh, nhúng trong mô tả, không một chữ nào** — kể cả khi upload lỗi (lúc đó hỏi user, không thay bằng chữ). Thông tin chi tiết nằm trong ảnh (3 dòng DESIGN / DEMO / kết luận).
 
-Case đã chạy: `Status` = `Pass` / `Fail` (giá trị có trong dropdown của tab). Case không chạy được → giữ `Not Run`, ghi lý do vào báo cáo. Ghi một lần bằng `update_values` theo từng ô Status (không ghi đè cột khác).
+Các bước:
 
-## 7. Kết thúc
+1. **Gộp**: mỗi `group` của compare-texts = một bug; các lỗi bằng mắt cùng loại (cùng sai gap, cùng thiếu variant ở nhiều card) → một bug, nhiều ảnh.
+2. **Chống trùng**: so với `state.bugs` và subtask hiện tại (`clickup_get_task` include subtasks). Trùng vị trí + lỗi → không tạo; trạng thái **Reject → không sửa, không tạo lại**, ghi vào báo cáo.
+3. **Tạo**: `clickup_create_task` với `workspace_id = state.task.workspace_id`, `list_id = state.task.list_id`, `parent = state.task.id`, `task_type = "Bug"`, không mô tả.
+4. **Ảnh vào mô tả** (chỉ ảnh trong `RUN/bugs/`):
+   - `clickup_request_attachment_upload` với `task_id` = subtask → upload theo hướng dẫn trả về → lấy URL attachment.
+   - `clickup_update_task` `markdown_description` = các dòng `![](<url>)`.
+   - **Bug đầu tiên của mỗi run**: `clickup_get_task` include description để xác nhận mô tả là `![](...)`. Không đúng → dừng, hỏi user: (a) chấp nhận ảnh ở Attachments, mô tả để trống, hay (b) upload qua giao diện web ClickUp (cần đồng ý mở trình duyệt). Ghi lựa chọn vào `state.notes`.
+5. Ghi `state.bugs += { id, name, images, case_ids, finding_ids }`.
 
-`phases_done += "execute"`, lưu state, chuyển sang `uxt-report`.
+## 6. Cập nhật test case (không được ghi đè header)
+
+1. `get_values` vùng header (dòng 1–5) của tab `Testcases`. Tìm **cột** có header đúng chữ `Status` (không phân biệt hoa thường) và cột `ID`. Không thấy `Status` → không ghi, báo user.
+2. `get_values` cột ID từ dòng dữ liệu đầu tiên (dòng đầu sau header có ID dạng `TC-…`) để biết **số dòng** của từng case.
+3. Ghi **từng ô** `<cột Status><dòng>` của case đã chạy: `Pass` / `Fail` (giá trị có trong dropdown). Không ghi range liền nhiều dòng, không bao giờ ghi vào dòng ≤ dòng header.
+4. Đọc lại header sau khi ghi; header bị đổi → khôi phục đúng giá trị cũ ngay, ghi chú báo cáo.
+
+## 7. Đối chiếu trước khi kết thúc
+
+- **Mỗi case Fail phải có bug** (`state.bugs[].case_ids`) **hoặc** lý do trong báo cáo (đang chờ xác nhận `content`/`global`, trùng bug cũ, bug Reject). Còn case Fail "mồ côi" → quay lại bước 3–5 cho case đó.
+- Mỗi bug phải gắn ít nhất một case (hoặc ghi `[Checklist]` nếu đến từ checklist chung).
+- `phases_done += "execute"`, lưu state, chuyển sang `uxt-report`.

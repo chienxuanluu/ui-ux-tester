@@ -18,6 +18,7 @@ Skill này **ghi đè** phần lưu trữ của prompt gốc: không dùng Googl
 - Figma: danh sách section từ cache `RUN/figma/<frame>/frame.json` (preflight đã lấy). Chưa có cache → `get_metadata` frame chính một lần. Không gọi `get_design_context` ở giai đoạn này.
 - Code: chỉ khi thư mục hiện tại là source của project được test. Có `graphify-out/` → hỏi graph trước, rồi mới đọc file. Xác định đúng branch/PR của task.
 - Tester phụ trách: assignee QA của task, hoặc user hiện tại (`clickup_get_user`). Ngày lập theo giờ Việt Nam.
+- Checklist chung của team theo `task.page_type` ([team-checklist.md](../uxt-execute/references/team-checklist.md)): đưa các mục áp dụng (hover, link, chính tả, badge, giá sale, lặp nội dung, responsive theo frame Figma có sẵn) vào mục 2 / mục 4 của scope. Rủi ro hạ tầng (CDN, mạng chậm, FOUT) → mục 6 "Ngoài phạm vi" trừ khi task yêu cầu.
 
 ## 2. Google Sheet của task
 

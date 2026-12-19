@@ -3,7 +3,7 @@
 Plugin Claude Code: một lệnh test UI/UX một ClickUp task từ đầu đến cuối.
 
 ```
-/ui-ux-tester <task-id | link> [scope | testcase | execute | report]
+/ui-ux-tester <task-id | link> [scope | testcase | execute | recheck | report]
 ```
 
 Đọc task → sinh **Testing Scope** → sinh **Test case** (Google Sheet, share link, gắn vào task) → so **demo với Figma** → tạo **subtask Bug** có ảnh khoanh → **báo cáo** những gì còn thiếu.
@@ -57,9 +57,11 @@ Khác biệt so với Claude Code (hỏi lựa chọn, effort, trình duyệt, t
 | `skills/uxt-testing-scope` | Testing Scope (6 mục) → tab `Testing Scope` |
 | `skills/uxt-testcase` | Test case → tab `Testcases` |
 | `skills/uxt-execute` | So demo với Figma, ảnh khoanh, subtask Bug |
+| `skills/uxt-recheck` | Dev đã sửa: đo lại bug chờ test, báo đạt / còn lỗi |
 | `skills/uxt-report` | Báo cáo cuối |
 | `scripts/annotate.mjs` | Ghép + khoanh ảnh design / demo |
 | `scripts/figma-fetch.mjs` | Lấy Figma qua REST (gọi gộp, cache, xử lý 429) |
+| `scripts/compare-texts.mjs` | So typography mọi text Figma vs demo, gộp lỗi cùng loại, chính tả, lệch toàn trang |
 | `docs/spec.md` | Spec |
 
 State và ảnh mỗi lần chạy nằm ở `.ui-ux-tester/<TASK_ID>/` trong thư mục đang làm việc.

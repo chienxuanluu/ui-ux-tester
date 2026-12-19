@@ -16,7 +16,7 @@ Mục tiêu: biết chắc đủ điều kiện chạy giai đoạn kế tiếp,
 
 ```json
 {
-  "task": { "id": "", "custom_id": "", "name": "", "url": "", "list_id": "", "status": "" },
+  "task": { "id": "", "custom_id": "", "name": "", "url": "", "workspace_id": "", "list_id": "", "status": "", "page_type": "" },
   "inputs": { "figma": [], "demo": [], "spreadsheet": null },
   "connectors": { "clickup": false, "drive": false, "sheets": false, "figma": false, "chrome": false, "context_mode": false, "graphify": false },
   "size": { "figma_sections": null, "testcases": null },
@@ -47,9 +47,10 @@ Kiểm tra thêm `node` (cho `scripts/annotate.mjs`) và Chrome tại `/Applicat
 
 ## 3. Đọc task
 
-1. `clickup_get_task` (kèm subtasks). Ghi `task.*`.
-2. `clickup_get_task_comments` — chỉ quét tìm link và quy ước riêng (vd. "bỏ qua mobile"), ghi tóm tắt một dòng vào `notes`.
-3. Tìm link trong mô tả + comment + custom field:
+1. **Workspace**: link dạng `app.clickup.com/t/<workspace_id>/<task_id>` → lấy `workspace_id` từ link. Link không có (`/t/<task_id>`) và tài khoản có nhiều workspace (lỗi "Multiple workspaces available") → thử `clickup_get_task` lần lượt từng workspace trong thông báo lỗi đến khi thấy task. Ghi `task.workspace_id`; **mọi** lệnh ClickUp sau đó (mọi giai đoạn) truyền `workspace_id` này.
+2. `clickup_get_task` (kèm subtasks). Ghi `task.*`. `task.page_type` = loại trang (Home / Collection / Product / Blog / Contact / Landing / khác) suy từ tên task + Figma, dùng để chọn nhóm checklist chung.
+3. `clickup_get_task_comments` — chỉ quét tìm link và quy ước riêng (vd. "bỏ qua mobile"), ghi tóm tắt một dòng vào `notes`.
+4. Tìm link trong mô tả + comment + custom field:
    - Figma: `figma.com/design/<fileKey>/...?node-id=<a-b>` → `nodeId = a:b`. Link không có `node-id` → ghi thiếu ("cần link Figma selection").
    - Demo: link storefront / preview / staging / localhost không phải Figma, ClickUp, Google.
    - Sheet: link `docs.google.com/spreadsheets/d/<id>` dưới tiêu đề `Tài liệu kiểm thử` hoặc tên `UI/UX Test — <TASK_ID>`.

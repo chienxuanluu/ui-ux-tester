@@ -47,7 +47,7 @@
       text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 50),
       fs: r2(fs),
       fw: cs.fontWeight,
-      lh: lhPx === null ? 'normal' : `${r2(lhPx / fs)}em (${r2(lhPx)}px)`,
+      lh: lhPx === null ? 'normal' : `${Math.round(lhPx / fs * 1000) / 1000}em (${r2(lhPx)}px)`,
       color: hex(cs.color),
       ff: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
       tt: cs.textTransform !== 'none' ? cs.textTransform : undefined,

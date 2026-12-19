@@ -32,7 +32,8 @@ Nội dung chuyên môn theo **[references/prompt.md](references/prompt.md)** (�
 - Steps: `Step 1: …` xuống dòng `Step 2: …` trong cùng ô. Expected Results đánh số theo step khi có nhiều kết quả.
 - Case UI/UX so với Figma: Expected ghi giá trị lấy từ cache `RUN/figma/<frame>/texts.json` (font-size/weight, line-height theo **em**, màu hex, kích thước) — đây là căn cứ cho giai đoạn execute. Không gọi Figma MCP để lấy giá trị ở giai đoạn này; chưa có cache thì để giá trị cho giai đoạn execute đo.
 - Status = `Not Run`; để trống các cột kết quả. Case chờ xác nhận: Status = `Cần xác nhận` (nếu có trong dropdown), Expected = `Cần xác nhận: <câu hỏi>`.
-- Ghi bằng **một** `update_values` (hoặc `append_values` khi bổ sung). Định dạng wrap text + độ rộng cột bằng một `update_spreadsheet`.
+- Ghi bằng **một** `update_values` với range bắt đầu từ **dòng dữ liệu đầu tiên** (dòng 6 với format mẫu; với sheet copy từ mẫu gốc thì đọc lại header để xác định), **không bao giờ** gồm các dòng header. Bổ sung case → `append_values`. Định dạng wrap text + độ rộng cột bằng một `update_spreadsheet`. Ghi xong đọc lại dòng header: bị đổi → khôi phục ngay.
+- Task UI/UX (so với Figma): **không** viết case suy đoán khó chạy trong giai đoạn execute (chặn CDN, throttle mạng, FOUT, dữ liệu giả 1 item…) trừ khi scope yêu cầu rõ; thay vào đó thêm case từ checklist chung của team theo `task.page_type` (chính tả, hover, link, badge, giá sale, lặp nội dung) — xem `../uxt-execute/references/team-checklist.md`.
 
 ## 4. Hỏi lại + kết thúc
 

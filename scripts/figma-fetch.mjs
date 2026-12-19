@@ -108,7 +108,7 @@ function relRect(node, origin) {
 function lineHeight(st) {
   if (!st || !st.fontSize) return null;
   if (st.lineHeightUnit === 'INTRINSIC_%' || st.lineHeightPx == null) return 'Auto';
-  return `${r2(st.lineHeightPx / st.fontSize)}em (${r2(st.lineHeightPx)}px)`;
+  return `${Math.round(st.lineHeightPx / st.fontSize * 1000) / 1000}em (${r2(st.lineHeightPx)}px)`;
 }
 
 function textColor(node) {
