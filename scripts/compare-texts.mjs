@@ -1,13 +1,17 @@
 #!/usr/bin/env node
-// So typography Figma vs demo cho MỌI text, gộp lỗi cùng loại, phát hiện chính tả và lệch kiểu "token toàn trang".
+// So Figma vs demo cho MỌI text: typography, căn lề, số dòng / chữ bị cắt; spacing giữa các phần tử; icon.
+// Gộp lỗi cùng loại, phát hiện chính tả và lệch kiểu "token toàn trang".
 //
 // Dùng:
 //   node scripts/compare-texts.mjs --figma RUN/figma/<frame>/texts.json \
 //        --demo RUN/styles-hero.json [--demo RUN/styles-about.json ...] \
+//        [--gaps RUN/figma/<frame>/gaps.json] [--icons RUN/figma/<frame>/icons.json] \
 //        [--wireframe] [--out RUN/compare-<frame>.json]
 //
 // --figma : texts.json do figma-fetch.mjs sinh (hoặc cùng định dạng).
 // --demo  : output của references/collect-styles.js (mỗi file một section; nhận cả mảng items trần).
+// --gaps / --icons : mặc định lấy gaps.json / icons.json cùng thư mục với --figma nếu có.
+//   Không có gaps.json (cache cũ) → spacing đo giữa các text kề nhau thay vì giữa các phần tử.
 // --wireframe : bỏ qua font-family (task có chữ "Wireframe").
 //
 // Kết quả (--out, mặc định in ra stdout):
@@ -19,12 +23,13 @@
 //   notes:    [{ kind, ... }]                       // lệch nhỏ / line-height Auto / alpha — không tạo bug
 // }
 // Ngưỡng: font-size > 1px, line-height > 0.05em, letter-spacing > 0.5px, weight khác, màu hex khác,
-//         text-align khác (chỉ khi khung rộng hơn chữ), khoảng cách tới text kế bên lệch > 2px (spacing).
+//         text-align khác (chỉ khi khung rộng hơn chữ), số dòng khác, chữ bị cắt khi design không cắt,
+//         spacing giữa hai phần tử kề nhau lệch > 2px, icon thiếu / lệch kích thước > 2px / khác màu.
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 
-const TH = { fs: 1, lh: 0.05, ls: 0.5, sp: 2 };   // sp: khoảng cách giữa các text (px)
+const TH = { fs: 1, lh: 0.05, ls: 0.5, sp: 2, icon: 2, iconNear: 24 };   // sp: spacing (px); icon: kích thước (px); iconNear: bán kính tìm icon (px)
 const GLOBAL_MIN_SECTIONS = 3;
 // Thuộc tính thường do token/biến toàn trang quyết định: lệch đồng loạt → hỏi "chủ định hay lỗi" một lần.
 const TOKEN_PROPS = new Set(['color', 'font-family', 'letter-spacing']);
@@ -38,6 +43,8 @@ for (let i = 0; i < a.length; i++) {
   if (a[i] === '--figma') opt.figma = a[++i];
   else if (a[i] === '--demo') opt.demo.push(a[++i]);
   else if (a[i] === '--out') opt.out = a[++i];
+  else if (a[i] === '--gaps') opt.gaps = a[++i];
+  else if (a[i] === '--icons') opt.icons = a[++i];
   else if (a[i] === '--wireframe') opt.wireframe = true;
   else die(`tham số lạ: ${a[i]}`);
 }
@@ -85,13 +92,20 @@ function rendered(text, tt) {
 
 // ---- nạp dữ liệu ----
 const figma = load(opt.figma).filter((t) => t.text);
-const demo = [];
-for (const p of opt.demo) {
+const sibling = (name) => { const p = join(dirname(resolve(opt.figma)), name); return existsSync(p) ? p : null; };
+const gapsPath = opt.gaps || sibling('gaps.json');
+const iconsPath = opt.icons || sibling('icons.json');
+const figmaGaps = gapsPath ? load(gapsPath) : null;
+const figmaIcons = iconsPath ? load(iconsPath) : [];
+const demo = [], demoIcons = [];
+opt.demo.forEach((p, fi) => {
   const d = load(p);
   const items = Array.isArray(d) ? d : d.items || [];
   const section = d.section || basename(p).replace(/^styles-|\.json$/g, '');
-  for (const it of items) if (it.text) demo.push({ ...it, _section: section });
-}
+  const nodes = Array.isArray(d) ? null : d.nodes || null;
+  for (const it of items) if (it.text) demo.push({ ...it, _section: section, _file: fi, _nodes: nodes });
+  for (const ic of (Array.isArray(d) ? [] : d.icons || [])) demoIcons.push({ ...ic, _section: section });
+});
 
 // Thứ tự đọc: trên → dưới, trái → phải (để ghép các text trùng nội dung theo thứ tự).
 const byPos = (r) => (r ? r[1] * 10000 + r[0] : 0);
@@ -171,38 +185,126 @@ for (const [f, d] of pairs) {
   // Căn lề chữ: chỉ so khi cả hai bên có giá trị (khung rộng hơn chữ).
   const fta = alignOf(f.ta), dta = alignOf(d.ta);
   if (fta && dta && fta !== dta) diffs.push({ prop: 'text-align', design: fta, demo: dta, ...where });
+
+  // Số dòng: khác số dòng design. Nếu text đã lệch cỡ chữ / letter-spacing thì chỉ ghi chú (nguyên nhân đã có bug).
+  const fln = num(f.ln), dln = num(d.ln);
+  if (fln && dln && fln !== dln) {
+    const typo = Math.abs((fs ?? 0) - (dfs ?? 0)) > TH.fs || Math.abs(fls - dls) > TH.ls;
+    const item = { prop: 'số dòng', design: `${fln} dòng`, demo: `${dln} dòng`, ...where };
+    if (typo) notes.push({ kind: 'số dòng (có lệch cỡ chữ / letter-spacing)', ...item });
+    else diffs.push(item);
+  }
+  // Chữ bị cắt / tràn trên demo mà design không cắt.
+  if (d.cut && !f.cut) diffs.push({ prop: 'chữ bị cắt', design: 'đủ chữ', demo: 'bị cắt / tràn', ...where });
 }
 
 // ---- khoảng cách (spacing) ----
-// Với mỗi text đã ghép, tìm text gần nhất bên dưới (cùng cột) và bên phải (cùng hàng) trong cùng section theo Figma,
-// rồi so khoảng trống giữa hai khung ở Figma và demo. Text bị lệch line-height / font-size thì chỉ ghi chú,
-// vì khung chữ đổi chiều cao sẽ làm khoảng cách đổi theo.
-const typoOff = new Set(diffs.filter((x) => ['line-height', 'font-size'].includes(x.prop)).map((x) => x.demo_sel + '|' + x.text));
-const box = (r) => (Array.isArray(r) && r.length === 4 ? { x: r[0], y: r[1], w: r[2], h: r[3] } : null);
-const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0;
-const spaced = pairs.map(([f, d]) => ({ f, d, fb: box(f.rect), db: box(d.rect) })).filter((p) => p.fb && p.db);
-for (const a of spaced) {
-  const same = spaced.filter((b) => b !== a && b.f.section === a.f.section);
-  const below = same.filter((b) => b.fb.y >= a.fb.y + a.fb.h - 1 && overlap(a.fb.x, a.fb.x + a.fb.w, b.fb.x, b.fb.x + b.fb.w))
-    .sort((p, q) => p.fb.y - q.fb.y)[0];
-  const right = same.filter((b) => b.fb.x >= a.fb.x + a.fb.w - 1 && overlap(a.fb.y, a.fb.y + a.fb.h, b.fb.y, b.fb.y + b.fb.h))
-    .sort((p, q) => p.fb.x - q.fb.x)[0];
-  for (const [b, dir] of [[below, 'dọc'], [right, 'ngang']]) {
-    if (!b) continue;
-    const gf = dir === 'dọc' ? b.fb.y - (a.fb.y + a.fb.h) : b.fb.x - (a.fb.x + a.fb.w);
-    const gd = dir === 'dọc' ? b.db.y - (a.db.y + a.db.h) : b.db.x - (a.db.x + a.db.w);
-    if (gd < -1) continue;                         // demo đổi bố cục (không còn dưới / bên phải) → để kiểm bằng mắt
-    const dv = Math.abs(gf - gd);
-    if (dv <= 0.5) continue;
-    const item = {
-      prop: `spacing ${dir}`, design: `${Math.round(gf)}px`, demo: `${Math.round(gd)}px`,
-      text: `${a.f.text} → ${b.f.text}`, section: a.f.section,
-      figma_rect: [a.f.rect, b.f.rect], demo_rect: [a.d.rect, b.d.rect], demo_sel: a.d.sel,
-    };
-    const typo = typoOff.has(a.d.sel + '|' + a.f.text) || typoOff.has(b.d.sel + '|' + b.f.text);
-    if (dv > TH.sp && !typo) diffs.push(item);
-    else notes.push({ kind: typo ? 'spacing (có lệch line-height / font-size)' : 'spacing nhỏ', ...item });
+// Có gaps.json: đo giữa các PHẦN TỬ kề nhau theo design (đoạn chữ → heading, heading → grid item, card → card…).
+//   Mỗi phần tử Figma đại diện bằng text đầu tiên bên trong; trên demo, hai phần tử là hai nhánh tách ra
+//   ngay dưới tổ tiên chung gần nhất của hai text đó (cần `nodes` từ collect-styles.js).
+// Không có gaps.json → đo giữa các text kề nhau (cách cũ).
+const demoOf = new Map(pairs.map(([f, d]) => [f.id, d]));
+const gapItem = (dir, gf, gd, label, section, fr, dr, sel) => ({
+  prop: `spacing ${dir}`, design: `${Math.round(gf)}px`, demo: `${Math.round(gd)}px`,
+  text: label, section, figma_rect: fr, demo_rect: dr, demo_sel: sel,
+});
+const pushGap = (item, gf, gd) => {
+  const dv = Math.abs(gf - gd);
+  if (dv <= 0.5) return;
+  if (dv > TH.sp) diffs.push(item); else notes.push({ kind: 'spacing nhỏ', ...item });
+};
+let spacingUnmeasured = 0;
+const unmeasured = [];
+if (figmaGaps && demo.some((d) => d._nodes)) {
+  const chain = (nodes, n) => { const out = []; for (let k = n; k !== -1 && k != null; k = nodes[k][0]) out.push(k); return out; };
+  const rectOf = (nodes, k) => nodes[k].slice(1);
+  for (const g of figmaGaps) {
+    const da = g.a && demoOf.get(g.a), db = g.b && demoOf.get(g.b);
+    const label = `${g.aName} → ${g.bName}`;
+    if (!da || !db || da._file !== db._file || !da._nodes || da.n == null || db.n == null) {
+      spacingUnmeasured++;
+      if (unmeasured.length < 15) unmeasured.push({ section: g.section, dir: g.dir, element: label, design: `${Math.round(g.gap)}px`,
+        reason: !g.a || !g.b ? 'phần tử không có text (ảnh / icon) — kiểm bằng mắt' : 'không tìm thấy trên demo' });
+      continue;
+    }
+    const nodes = da._nodes;
+    const ca = chain(nodes, da.n), cb = chain(nodes, db.n);
+    const common = ca.find((k) => cb.includes(k));
+    if (common == null || common === da.n || common === db.n) continue;   // lồng nhau, không phải hai phần tử kề nhau
+    const ra = ca[ca.indexOf(common) - 1], rb = cb[cb.indexOf(common) - 1];
+    const [ax, ay, aw, ah] = rectOf(nodes, ra), [bx, by] = rectOf(nodes, rb);
+    const gd = g.dir === 'dọc' ? by - (ay + ah) : bx - (ax + aw);
+    const item = gapItem(g.dir, g.gap, gd, label, g.section, [g.aRect, g.bRect], [rectOf(nodes, ra), rectOf(nodes, rb)], da.sel);
+    if (gd < -1) { notes.push({ kind: 'spacing: demo đổi bố cục (kiểm bằng mắt)', ...item }); continue; }
+    pushGap(item, g.gap, gd);
   }
+  if (unmeasured.length) notes.push({ kind: 'spacing chưa đo tự động', count: spacingUnmeasured, examples: unmeasured });
+} else {
+  const box = (r) => (Array.isArray(r) && r.length === 4 ? { x: r[0], y: r[1], w: r[2], h: r[3] } : null);
+  const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0;
+  const spaced = pairs.map(([f, d]) => ({ f, d, fb: box(f.rect), db: box(d.rect) })).filter((p) => p.fb && p.db);
+  for (const x of spaced) {
+    const same = spaced.filter((y) => y !== x && y.f.section === x.f.section);
+    const below = same.filter((y) => y.fb.y >= x.fb.y + x.fb.h - 1 && overlap(x.fb.x, x.fb.x + x.fb.w, y.fb.x, y.fb.x + y.fb.w))
+      .sort((p, q) => p.fb.y - q.fb.y)[0];
+    const right = same.filter((y) => y.fb.x >= x.fb.x + x.fb.w - 1 && overlap(x.fb.y, x.fb.y + x.fb.h, y.fb.y, y.fb.y + y.fb.h))
+      .sort((p, q) => p.fb.x - q.fb.x)[0];
+    for (const [y, dir] of [[below, 'dọc'], [right, 'ngang']]) {
+      if (!y) continue;
+      const gf = dir === 'dọc' ? y.fb.y - (x.fb.y + x.fb.h) : y.fb.x - (x.fb.x + x.fb.w);
+      const gd = dir === 'dọc' ? y.db.y - (x.db.y + x.db.h) : y.db.x - (x.db.x + x.db.w);
+      if (gd < -1) continue;
+      pushGap(gapItem(dir, gf, gd, `${x.f.text} → ${y.f.text}`, x.f.section, [x.f.rect, y.f.rect], [x.d.rect, y.d.rect], x.d.sel), gf, gd);
+    }
+  }
+}
+
+// ---- icon ----
+// Mỗi icon Figma neo vào text cùng khung (icons.json `anchor`), không có thì text đã ghép gần nhất trong cùng section; vị trí mong đợi trên demo = text demo + cùng độ lệch.
+// Tìm icon demo gần vị trí đó (≤ 24px): không thấy → thiếu icon; thấy → so kích thước (> 2px) và màu.
+// Hình dáng icon (đúng icon hay không) vẫn kiểm bằng mắt trên ảnh chụp.
+const iconMiss = [];
+if (figmaIcons.length) {
+  const center = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+  const takenIcons = new Set();
+  for (const ic of figmaIcons) {
+    if (!ic.rect) continue;
+    const [fx, fy] = center(ic.rect);
+    let anchor = null, best = Infinity;
+    if (ic.anchor && demoOf.has(ic.anchor)) {
+      const f = pairs.find(([pf]) => pf.id === ic.anchor)[0];
+      if (f.rect) anchor = [f, demoOf.get(ic.anchor)];
+    }
+    if (!anchor) for (const [f, d] of pairs) {
+      if (f.section !== ic.section || !f.rect || !d.rect) continue;
+      const [tx, ty] = center(f.rect);
+      const dist = Math.hypot(tx - fx, ty - fy);
+      if (dist < best) { best = dist; anchor = [f, d]; }
+    }
+    if (!anchor) { iconMiss.push({ section: ic.section, name: ic.name, reason: 'không có text gần để neo' }); continue; }
+    const [f, d] = anchor;
+    const [ftx, fty] = center(f.rect), [dtx, dty] = center(d.rect);
+    const ex = dtx + (fx - ftx), ey = dty + (fy - fty);
+    let hit = -1, hd = Infinity;
+    demoIcons.forEach((di, k) => {
+      if (takenIcons.has(k)) return;
+      const [cx, cy] = center(di.r);
+      const dist = Math.hypot(cx - ex, cy - ey);
+      if (dist < hd) { hd = dist; hit = k; }
+    });
+    const where = { text: `${ic.name} (gần "${f.text}")`, section: ic.section, figma_rect: ic.rect, demo_rect: null, demo_sel: d.sel };
+    if (hit < 0 || hd > TH.iconNear) { diffs.push({ prop: 'icon thiếu', design: 'có icon', demo: 'không thấy', ...where }); continue; }
+    takenIcons.add(hit);
+    const di = demoIcons[hit];
+    where.demo_rect = di.r;
+    const [, , fw, fh] = ic.rect, [, , dw, dh] = di.r;
+    if (Math.abs(fw - dw) > TH.icon || Math.abs(fh - dh) > TH.icon) {
+      diffs.push({ prop: 'icon kích thước', design: `${Math.round(fw)}x${Math.round(fh)}px`, demo: `${dw}x${dh}px`, ...where });
+    }
+    const fc = hexOf(ic.color), dc = hexOf(di.c);
+    if (fc && dc && /^#[0-9A-F]{6}$/.test(dc) && fc !== dc) diffs.push({ prop: 'icon màu', design: ic.color, demo: di.c, ...where });
+  }
+  if (iconMiss.length) notes.push({ kind: 'icon chưa đo', examples: iconMiss.slice(0, 15), count: iconMiss.length });
 }
 
 // ---- gộp ----
@@ -226,6 +328,8 @@ const result = {
     figma_texts: figma.length, demo_texts: demo.length, matched: pairs.length,
     groups: groups.length, global_groups: groups.filter((g) => g.global).length,
     spelling: spelling.length, missing: missing.length, notes: notes.length,
+    spacing_mode: figmaGaps && demo.some((d) => d._nodes) ? 'phần tử' : 'text', spacing_unmeasured: spacingUnmeasured,
+    figma_icons: figmaIcons.length, demo_icons: demoIcons.length,
   },
   groups, spelling, missing, notes,
 };

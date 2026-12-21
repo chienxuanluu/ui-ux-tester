@@ -27,7 +27,8 @@ Mục tiêu: mỗi task lấy Figma **một lần**, mọi lần chạy sau đ�
    node "<PLUGIN_DIR>/scripts/figma-fetch.mjs" --file <fileKey> --node <nodeId> [--node <nodeId>...] --out RUN/figma
    ```
 
-   - Exit 0 → dùng kết quả (`cached: true` = không tốn lệnh gọi nào). Mỗi frame có `frame.json` (section + rect + ảnh), `texts.json` (typography, line-height đã theo em), `img/<section>.png`, `img/_frame.png`. **Không đọc `raw.json`** trừ khi thiếu dữ liệu.
+   - Cache cũ chưa có `gaps.json` / `icons.json`: script tự sinh lại từ `raw.json`, không gọi API.
+   - Exit 0 → dùng kết quả (`cached: true` = không tốn lệnh gọi nào). Mỗi frame có `frame.json` (section + rect + ảnh), `texts.json` (typography, line-height đã theo em, căn lề, số dòng), `gaps.json` (khoảng cách giữa các phần tử kề nhau), `icons.json` (icon + text neo), `img/<section>.png`, `img/_frame.png`. **Không đọc `raw.json`** trừ khi thiếu dữ liệu.
    - User yêu cầu làm mới (design vừa sửa) → thêm `--refresh`.
    - Exit 3 (không có `FIGMA_TOKEN`) → bước 2. Exit 4 (rate limit REST) / 5 (không có quyền) → bước 2, ghi lý do vào `state.notes`.
 2. **Figma MCP** (chỉ khi bước 1 không dùng được) — gọi ít nhất có thể rồi **tự ghi vào cùng cấu trúc cache** ở trên để lần sau không gọi lại:
@@ -49,7 +50,7 @@ Mục tiêu: mỗi task lấy Figma **một lần**, mọi lần chạy sau đ�
 
 ## 3. So sánh
 
-### 3a. Typography + chính tả — bằng script, cho **mọi** text
+### 3a. Typography, spacing, icon + chính tả — bằng script, cho **mọi** text
 
 ```bash
 node "<PLUGIN_DIR>/scripts/compare-texts.mjs" --figma RUN/figma/<frame>/texts.json \
@@ -62,7 +63,10 @@ node "<PLUGIN_DIR>/scripts/compare-texts.mjs" --figma RUN/figma/<frame>/texts.js
 - Ghép text Figma ↔ demo theo nội dung (giống ≥ 0.8 nhưng khác chữ → `spelling`: nghi sai chính tả / sai nội dung).
 - So font-size (> 1px), font-weight, line-height **theo em, 3 số lẻ** (> 0.05em), màu hex + opacity, font-family, letter-spacing (> 0.5px), hoa/thường thực tế.
 - **Căn lề chữ** (`text-align`): left / center / right / justify, chỉ so khi khung chữ rộng hơn dòng chữ (Figma không phải auto-width).
-- **Spacing** giữa các text: với mỗi text, so khoảng trống tới text gần nhất bên dưới (`spacing dọc`) và bên phải (`spacing ngang`) trong cùng section; lệch > 2px → nhóm lỗi. Text đã lệch line-height / font-size thì spacing chỉ vào `notes` (khung chữ đổi cao làm khoảng cách đổi theo). Ảnh lỗi spacing: khoanh cả hai phần tử (`figma_rect` / `demo_rect` là cặp khung) và ghi khoảng cách hai bên.
+- **Spacing giữa các phần tử** (`gaps.json`, tự lấy cùng thư mục `texts.json`): mỗi cặp phần tử kề nhau trong design (đoạn chữ → heading, heading → grid, card → card, tiêu đề → giá trong card…) được đo lại trên demo theo nhánh DOM chứa chúng; lệch > 2px → nhóm lỗi `spacing dọc` / `spacing ngang`, tên dạng `<phần tử Figma> → <phần tử Figma>`. Cặp có phần tử không chứa text (ảnh, icon) → `notes` "spacing chưa đo tự động", kiểm bằng mắt ở 3b. Ảnh lỗi spacing: khoanh cả hai phần tử (`figma_rect` / `demo_rect` là cặp khung) và ghi khoảng cách hai bên.
+- **Số dòng**: số dòng hiển thị khác design (vd. tiêu đề 2 dòng thành 3 dòng). Text đã lệch cỡ chữ / letter-spacing thì chỉ ghi chú.
+- **Chữ bị cắt / tràn**: demo có ellipsis, line-clamp hoặc nội dung tràn khung mà design không cắt chữ.
+- **Icon** (`icons.json`): mỗi icon Figma được tìm lại trên demo quanh text cùng khung; không thấy → `icon thiếu`, lệch kích thước > 2px → `icon kích thước`, khác màu → `icon màu`. Đúng hình icon hay không vẫn xem bằng mắt trên ảnh chụp (3b).
 - **Gộp** cùng một lệch qua nhiều section thành một `group` (vd. `line-height 1.286em → 1.4em` ở hero, about, blog).
 - Đánh dấu `global: true` khi màu / font-family / letter-spacing lệch giống nhau ở ≥ 3 section — dấu hiệu token toàn trang.
 - `notes`: lệch nhỏ, line-height Auto, spacing ≤ 2px → chỉ ghi chú, **không** tạo bug.
@@ -73,7 +77,8 @@ Mỗi `group` (không global) là ứng viên **một** bug. Typography Fail tro
 ### 3b. Bằng mắt + DOM — theo từng section
 
 - Thiếu / thừa phần tử; text lặp; thứ tự sai; ảnh sai / lặp trong cùng section.
-- Kích thước ảnh, độ rộng container (`maxWidth`, rect), chiều cao section, khoảng cách quanh phần tử không phải text (ảnh, nút, card) — spacing giữa các text đã có ở 3a.
+- Kích thước ảnh, độ rộng container (`maxWidth`, rect), chiều cao section, khoảng cách của các cặp trong `notes` "spacing chưa đo tự động" (có ảnh / icon).
+- Icon: đúng hình so với design (so ảnh chụp với `img/<section>.png`).
 - Trạng thái mặc định (tab/accordion mở sẵn, slide đầu, nút active).
 - Responsive tablet/mobile: chỉ so khi Figma có frame tương ứng (lặp bước 2 + 3a với độ rộng frame đó). Không có frame → chỉ ghi lỗi vỡ layout rõ ràng (tràn ngang, chữ đè nhau), còn lại ghi "chưa kiểm tra — không có design".
 

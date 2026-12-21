@@ -23,6 +23,6 @@ Rules global (`~/.Codex/AGENTS.md`) vẫn áp dụng; file này chỉ bổ sung/
 5. **Trình duyệt**: hỏi trước khi mở (trang nào, để làm gì). Gặp đăng nhập / password store thì dừng, nhờ user tự nhập.
 6. **ClickUp**: mọi thao tác (đọc task, tạo subtask, comment, attach ảnh) qua ClickUp connector. Subtask trạng thái Reject thì không sửa.
 7. **Google Sheet**: Testing Scope và Test case lưu trên Google Sheet qua Google connector. Trước khi làm phải kiểm tra connector đã kết nối; chưa có thì **dừng và hỏi** user. Tạo xong → bật share (ai có link đều xem được) → gắn link vào ClickUp task.
-8. **Ngưỡng lệch**: lệch ≤1px hoặc ≤0.05em (do làm tròn), spacing ≤2px và line-height "Auto" chỉ ghi chú, không tạo bug.
+8. **Ngưỡng lệch**: lệch ≤1px hoặc ≤0.05em (do làm tròn), spacing / icon ≤2px và line-height "Auto" chỉ ghi chú, không tạo bug.
 9. **Tiết kiệm token**: ưu tiên đọc có chọn lọc (graphify nếu project test có source code; context-mode cho output lớn), không dump toàn bộ file/DOM vào context.
 10. **Không tự làm thay user**: những việc tool không làm được (đăng nhập, quyền truy cập, xóa attachment thừa…) liệt kê vào báo cáo cuối.
