@@ -11,7 +11,11 @@
 //
 // Kết quả (mỗi frame một thư mục <out>/<frame-slug>/):
 //   frame.json   { id, name, width, height, sections: [{ id, name, slug, rect, image }] }
-//   texts.json   [{ section, name, text, fs, fw, lh, color, ff, ls, tt, rect }]   (line-height theo em)
+//   texts.json   [{ id, section, name, text, fs, fw, lh, color, ff, ls, tt, ta, ln, cut, rect }]
+//                (line-height theo em; ta = căn lề, bỏ khi auto-width; ln = số dòng; cut = design cho phép cắt chữ)
+//   gaps.json    [{ section, dir, gap, a, b, aName, bName, aRect, bRect }]   khoảng cách giữa các phần tử kề nhau
+//                (a / b = id text đầu tiên trong mỗi phần tử; null = phần tử không có text)
+//   icons.json   [{ id, section, name, color, anchor, rect }]   (anchor = id text gần nhất cùng khung, để tìm lại trên demo)
 //   img/<slug>.png   ảnh từng section (và _frame.png nếu Figma render được)
 //   raw.json     JSON gốc của node (chỉ đọc khi thật cần)
 // stdout: JSON tóm tắt.
@@ -61,15 +65,6 @@ const frameDirs = () => opt.nodes.map(id => {
   const map = JSON.parse(readFileSync(idx, 'utf8'));
   return map[id] ? join(baseOut, map[id]) : null;
 });
-if (!opt.refresh) {
-  const dirs = frameDirs();
-  if (dirs.every(d => d && existsSync(join(d, 'frame.json')))) {
-    out({ ok: true, cached: true, frames: dirs.map(d => summary(d)) });
-  }
-}
-
-const token = process.env.FIGMA_TOKEN || process.env.FIGMA_ACCESS_TOKEN;
-if (!token) fail(3, 'không có FIGMA_TOKEN — dùng Figma MCP thay thế');
 
 // ---- HTTP có xử lý 429 ----
 async function api(path, attempt = 0) {
@@ -120,7 +115,10 @@ function collectTexts(node, section, origin, acc) {
   if (node.visible === false) return;
   if (node.type === 'TEXT') {
     const st = node.style || {};
+    const lhPx = st.lineHeightPx || (st.fontSize ? st.fontSize * 1.2 : null);
+    const h = node.absoluteBoundingBox?.height;
     acc.push({
+      id: node.id,
       section,
       name: node.name,
       text: (node.characters || '').replace(/\s+/g, ' ').trim().slice(0, 50),
@@ -131,11 +129,127 @@ function collectTexts(node, section, origin, acc) {
       ff: st.fontFamily ?? null,
       ls: st.letterSpacing ? r2(st.letterSpacing) : undefined,
       tt: st.textCase && st.textCase !== 'ORIGINAL' ? st.textCase : undefined,
+      // Căn lề chỉ có nghĩa khi khung text rộng hơn chữ (không phải auto-width).
+      ta: st.textAutoResize === 'WIDTH_AND_HEIGHT' ? undefined : (st.textAlignHorizontal || 'LEFT').toLowerCase(),
       mixed: node.styleOverrideTable && Object.keys(node.styleOverrideTable).length ? true : undefined,
+      ln: lhPx && h ? Math.max(1, Math.round(h / lhPx)) : undefined,          // số dòng theo design
+      cut: st.textTruncation === 'ENDING' || st.maxLines ? true : undefined,   // design cho phép cắt chữ (…)
       rect: relRect(node, origin),
     });
   }
   for (const c of node.children || []) collectTexts(c, section, origin, acc);
+}
+
+// ---- spacing giữa các phần tử ----
+// Với mỗi khung (FRAME / GROUP / INSTANCE / COMPONENT / SECTION) có ≥ 2 con hiển thị: mỗi con được nối với con
+// gần nhất bên dưới (cùng cột) và bên phải (cùng hàng). Mỗi con đại diện bằng text đầu tiên bên trong (id),
+// để tìm lại đúng phần tử đó trên demo. Con không có text (ảnh, icon) → a/b = null, chỉ kiểm bằng mắt.
+const CONTAINER = new Set(['FRAME', 'GROUP', 'INSTANCE', 'COMPONENT', 'COMPONENT_SET', 'SECTION']);
+const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0;
+
+function firstText(node) {
+  if (node.visible === false) return null;
+  if (node.type === 'TEXT' && (node.characters || '').trim()) return node;
+  const kids = (node.children || []).filter(c => c.visible !== false && c.absoluteBoundingBox)
+    .sort((a, b) => a.absoluteBoundingBox.y - b.absoluteBoundingBox.y || a.absoluteBoundingBox.x - b.absoluteBoundingBox.x);
+  for (const c of kids) { const t = firstText(c); if (t) return t; }
+  return null;
+}
+
+function collectGaps(node, section, origin, acc) {
+  if (node.visible === false) return;
+  const kids = (node.children || []).filter(c => c.visible !== false && c.absoluteBoundingBox && c.absoluteBoundingBox.width > 0);
+  if (CONTAINER.has(node.type) && kids.length >= 2) {
+    const box = (c) => c.absoluteBoundingBox;
+    for (const a of kids) {
+      const A = box(a);
+      const below = kids.filter(b => b !== a && box(b).y >= A.y + A.height - 1 && ov(A.x, A.x + A.width, box(b).x, box(b).x + box(b).width))
+        .sort((p, q) => box(p).y - box(q).y)[0];
+      const right = kids.filter(b => b !== a && box(b).x >= A.x + A.width - 1 && ov(A.y, A.y + A.height, box(b).y, box(b).y + box(b).height))
+        .sort((p, q) => box(p).x - box(q).x)[0];
+      for (const [b, dir] of [[below, 'dọc'], [right, 'ngang']]) {
+        if (!b) continue;
+        const B = box(b);
+        const gap = dir === 'dọc' ? B.y - (A.y + A.height) : B.x - (A.x + A.width);
+        const ta = firstText(a), tb = firstText(b);
+        acc.push({
+          section, dir, gap: r2(gap),
+          a: ta?.id ?? null, b: tb?.id ?? null,
+          aName: a.name, bName: b.name,
+          aRect: relRect(a, origin), bRect: relRect(b, origin),
+        });
+      }
+    }
+  }
+  for (const c of kids) collectGaps(c, section, origin, acc);
+}
+
+// ---- icon ----
+// Icon = vector / khung nhỏ (8–64px) không chứa text, tên có dạng icon hoặc chỉ gồm vector. Không đi sâu vào icon đã lấy.
+const ICON_NAME = /icon|^ic[-_ ]|arrow|chevron|caret|close|search|cart|bag|heart|star|user|account|menu|plus|minus|check|play|social|facebook|instagram|tiktok|youtube|twitter|pinterest/i;
+const VECTORISH = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'LINE', 'ELLIPSE', 'REGULAR_POLYGON']);
+const onlyVectors = (n) => VECTORISH.has(n.type) || ((n.children || []).length > 0 && n.children.every(onlyVectors));
+function paintColor(n) {
+  for (const key of ['fills', 'strokes']) {
+    const f = (n[key] || []).find(x => x.visible !== false && x.type === 'SOLID');
+    if (f) return hex(f.color, f.opacity ?? 1);
+  }
+  for (const c of n.children || []) { const col = paintColor(c); if (col) return col; }
+  return null;
+}
+// Neo = text gần icon nhất trong khung tổ tiên gần nhất có chứa text (vd. cùng card), để tìm lại icon trên demo.
+function anchorOf(node, ancestors) {
+  const b = node.absoluteBoundingBox, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+  for (let i = ancestors.length - 1; i >= 0; i--) {
+    const texts = [];
+    collectTexts(ancestors[i], '', { x: 0, y: 0 }, texts);
+    if (!texts.length) continue;
+    let best = null, bd = Infinity;
+    for (const t of texts) {
+      if (!t.rect) continue;
+      const d = Math.hypot(t.rect[0] + t.rect[2] / 2 - cx, t.rect[1] + t.rect[3] / 2 - cy);
+      if (d < bd) { bd = d; best = t.id; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+function collectIcons(node, section, origin, acc, ancestors = []) {
+  if (node.visible === false || !node.absoluteBoundingBox) return;
+  const { width: w, height: h } = node.absoluteBoundingBox;
+  const small = w >= 8 && h >= 8 && w <= 64 && h <= 64;
+  if (small && node.type !== 'TEXT' && !firstText(node) && (ICON_NAME.test(node.name) || onlyVectors(node))) {
+    acc.push({ id: node.id, section, name: node.name, color: paintColor(node), anchor: anchorOf(node, ancestors), rect: relRect(node, origin) });
+    return;
+  }
+  for (const c of node.children || []) collectIcons(c, section, origin, acc, [...ancestors, node]);
+}
+
+// Sinh texts / gaps / icons từ cây node (dùng cho cả lần lấy mới và nâng cấp cache cũ từ raw.json).
+function derive(sections, origin, dir) {
+  const texts = [], gaps = [], icons = [];
+  for (const s of sections) {
+    collectTexts(s.node, s.slug, origin, texts);
+    collectGaps(s.node, s.slug, origin, gaps);
+    collectIcons(s.node, s.slug, origin, icons);
+  }
+  writeFileSync(join(dir, 'texts.json'), JSON.stringify(texts, null, 1));
+  writeFileSync(join(dir, 'gaps.json'), JSON.stringify(gaps, null, 1));
+  writeFileSync(join(dir, 'icons.json'), JSON.stringify(icons, null, 1));
+  return texts;
+}
+
+function sectionsOf(doc, origin) {
+  // Section = con trực tiếp hiển thị của frame; frame không có con dạng khung → cả frame là một section.
+  let children = (doc.children || []).filter(c => c.visible !== false && SECTION_TYPES.has(c.type) && c.absoluteBoundingBox);
+  if (!children.length) children = [doc];
+  const used = new Set();
+  return children.map(c => {
+    let s = slug(c.name);
+    while (used.has(s)) s += '-2';
+    used.add(s);
+    return { id: c.id, name: c.name, slug: s, rect: relRect(c, origin), node: c };
+  });
 }
 
 function summary(dir) {
@@ -143,6 +257,24 @@ function summary(dir) {
   return { dir, id: f.id, name: f.name, width: f.width, height: f.height,
     sections: f.sections.map(s => ({ name: s.name, slug: s.slug, image: s.image })), texts: f.texts_count };
 }
+
+// ---- cache ----
+if (!opt.refresh) {
+  const dirs = frameDirs();
+  if (dirs.every(d => d && existsSync(join(d, 'frame.json')))) {
+    // Cache cũ (trước bản có gaps / icons): sinh lại từ raw.json, không gọi API.
+    for (const d of dirs) {
+      if (existsSync(join(d, 'gaps.json')) || !existsSync(join(d, 'raw.json'))) continue;
+      const doc = JSON.parse(readFileSync(join(d, 'raw.json'), 'utf8')).document;
+      const origin = doc.absoluteBoundingBox || { x: 0, y: 0, width: 0, height: 0 };
+      derive(sectionsOf(doc, origin), origin, d);
+    }
+    out({ ok: true, cached: true, frames: dirs.map(d => summary(d)) });
+  }
+}
+
+const token = process.env.FIGMA_TOKEN || process.env.FIGMA_ACCESS_TOKEN;
+if (!token) fail(3, 'không có FIGMA_TOKEN — dùng Figma MCP thay thế');
 
 // ---- main ----
 const ids = opt.nodes.join(',');
@@ -160,19 +292,8 @@ for (const id of opt.nodes) {
   mkdirSync(join(dir, 'img'), { recursive: true });
   writeFileSync(join(dir, 'raw.json'), JSON.stringify(data.nodes[id]));
 
-  // Section = con trực tiếp hiển thị của frame; frame không có con dạng khung → cả frame là một section.
-  let children = (doc.children || []).filter(c => c.visible !== false && SECTION_TYPES.has(c.type) && c.absoluteBoundingBox);
-  if (!children.length) children = [doc];
-  const used = new Set();
-  const sections = children.map(c => {
-    let s = slug(c.name);
-    while (used.has(s)) s += '-2';
-    used.add(s);
-    return { id: c.id, name: c.name, slug: s, rect: relRect(c, origin), node: c };
-  });
-
-  const texts = [];
-  for (const s of sections) collectTexts(s.node, s.slug, origin, texts);
+  const sections = sectionsOf(doc, origin);
+  const texts = derive(sections, origin, dir);
 
   // Ảnh: frame + các section, chia lô.
   const want = [{ id: doc.id, file: '_frame.png' }, ...sections.filter(s => s.id !== doc.id).map(s => ({ id: s.id, file: `${s.slug}.png` }))];
@@ -195,7 +316,6 @@ for (const id of opt.nodes) {
     missing_images: missing,
   };
   writeFileSync(join(dir, 'frame.json'), JSON.stringify(frame, null, 1));
-  writeFileSync(join(dir, 'texts.json'), JSON.stringify(texts, null, 1));
   index[id] = dir.slice(baseOut.length + 1);
   results.push(summary(dir));
 }
