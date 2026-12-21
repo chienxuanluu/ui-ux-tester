@@ -4,14 +4,14 @@ description: Giai đoạn 4 của /ui-ux-tester — in báo cáo cuối bằng t
 user-invocable: false
 context: fork
 agent: general-purpose
-model: haiku
+model: sonnet
 effort: low
 background: false
 ---
 
 # Báo cáo
 
-Đầu vào: `$ARGUMENTS` (task ID, kèm giai đoạn và lý do nếu dừng giữa chừng). Trên Claude Code, skill này chạy trong **subagent riêng (Haiku, effort low)**, không thấy hội thoại: lấy mọi số liệu từ file bên dưới. Kết quả trả về chỉ là khung báo cáo, lệnh điều phối in lại nguyên văn. Trên agy, chạy ngay trong phiên.
+Đầu vào: `$ARGUMENTS` (task ID, kèm giai đoạn và lý do nếu dừng giữa chừng). Trên Claude Code, skill này chạy trong **subagent riêng (Sonnet, effort low)**, không thấy hội thoại: lấy mọi số liệu từ file bên dưới. Kết quả trả về chỉ là khung báo cáo, lệnh điều phối in lại nguyên văn. Trên agy, chạy ngay trong phiên.
 
 State: `.ui-ux-tester/<TASK_ID>/state.json`. Chỉ đọc `state.json` và `RUN/findings.json` (không gọi lại ClickUp / Figma, trừ khi cần link subtask chưa có trong state).
 

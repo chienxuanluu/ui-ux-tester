@@ -15,8 +15,8 @@ Ghi nền tảng vào `state.notes` ở preflight.
 |---|---|---|
 | Tìm tool / kiểm tra connector | `ToolSearch` | Xem danh sách tool đang có; `agy mcp list` (qua `run_command`) |
 | Hỏi user có lựa chọn | `AskUserQuestion` | Hỏi trong chat, đánh số lựa chọn, chờ trả lời |
-| Đổi effort / model | Tự áp theo frontmatter skill (`effort`, `context: fork` + `model`) và subagent `agents/uxt-style-collector.md`; ưu tiên cao nhất là biến `CLAUDE_CODE_EFFORT_LEVEL` | Không đổi được trong phiên: báo mức đề xuất, user tự chạy lại với `agy --effort <low\|medium\|high>` nếu muốn |
-| Subagent (preflight, report, thu style) | Skill `context: fork`, Agent tool với `ui-ux-tester:uxt-style-collector` | Không có: chạy ngay trong phiên |
+| Đổi effort / model | Tự áp theo frontmatter skill (`effort`, `context: fork` + `model`); ưu tiên cao nhất là biến `CLAUDE_CODE_EFFORT_LEVEL` | Không đổi được trong phiên: báo mức đề xuất, user tự chạy lại với `agy --effort <low\|medium\|high>` nếu muốn |
+| Subagent (preflight, report) | Skill `context: fork` + `model: sonnet` | Không có: chạy ngay trong phiên |
 | Theo dõi các bước | task list của app | task artifact (markdown checklist) |
 | Chạy lệnh shell / script | `Bash` | `run_command` |
 | Đọc / ghi file | `Read` / `Write` | `view_file` / `write_to_file` |

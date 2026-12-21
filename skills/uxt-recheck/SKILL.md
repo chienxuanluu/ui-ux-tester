@@ -21,7 +21,7 @@ effort: medium
 ## 2. Đo lại — chỉ section liên quan
 
 - Figma: **dùng cache**, không gọi lại (trừ khi user nói design đã đổi → `figma-fetch.mjs --refresh`).
-- Demo: mở cùng chiều rộng frame (hỏi trước khi mở trình duyệt, như execute), chạy lại `collect-styles.js` **chỉ cho các section có bug cần kiểm**, ghi `RUN/recheck/styles-<section>.json`. Giao việc thu style cho subagent `uxt-style-collector` giống execute (mục 2), để JSON không vào hội thoại chính.
+- Demo: mở cùng chiều rộng frame (hỏi trước khi mở trình duyệt, như execute), chạy lại `collect-styles.js` **chỉ cho các section có bug cần kiểm**, ghi `RUN/recheck/styles-<section>.json`.
 - Typography: chạy lại `compare-texts.mjs` với các file mới → `RUN/recheck/compare.json`. Nhóm lệch của bug không còn → đạt.
 - Lỗi bằng mắt (thiếu phần tử, kích thước, trạng thái mặc định, nội dung): đo lại rect / kiểm DOM / chụp vùng đó.
 

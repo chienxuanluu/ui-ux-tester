@@ -59,7 +59,6 @@ Khác biệt so với Claude Code (hỏi lựa chọn, effort, trình duyệt, t
 | `skills/uxt-execute` | So demo với Figma, ảnh khoanh, subtask Bug |
 | `skills/uxt-recheck` | Dev đã sửa: đo lại bug chờ test, báo đạt / còn lỗi |
 | `skills/uxt-report` | Báo cáo cuối |
-| `agents/uxt-style-collector.md` | Subagent Haiku thu style một section, ghi file, trả một dòng |
 | `scripts/annotate.mjs` | Ghép + khoanh ảnh design / demo |
 | `scripts/figma-fetch.mjs` | Lấy Figma qua REST (gọi gộp, cache, xử lý 429) |
 | `scripts/compare-texts.mjs` | So typography mọi text Figma vs demo, gộp lỗi cùng loại, chính tả, lệch toàn trang |

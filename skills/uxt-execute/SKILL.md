@@ -43,10 +43,7 @@ Mục tiêu: mỗi task lấy Figma **một lần**, mọi lần chạy sau đ�
 1. Mở demo, đặt viewport rộng đúng `FW`: `resize_window`, rồi kiểm `innerWidth` bằng JS; lệch → chỉnh tiếp. Không so khi khác kích thước.
 2. Với từng section (theo thứ tự trên → dưới):
    - Tìm selector section trên demo (`find` / `read_page` giới hạn, không đọc cả trang).
-   - Thu style bằng [references/collect-styles.js](references/collect-styles.js) với `ROOT` = selector đó, `LIMIT` = 200 → ghi ra `RUN/styles-<section>.json` (thêm khoá `"section": "<slug Figma tương ứng>"`). Kết quả JSON này lớn, **không để nó vào hội thoại chính**:
-     - Claude Code: giao cho subagent `ui-ux-tester:uxt-style-collector` (Haiku, effort low) bằng Agent tool, **mỗi section một lần, tuần tự** (cùng một tab). Truyền: `tabId`, selector, slug section, `LIMIT`, đường dẫn file ra (tuyệt đối), đường dẫn `${CLAUDE_PLUGIN_ROOT}/skills/uxt-execute/references/collect-styles.js`. Chỉ nhận lại một dòng tóm tắt (`items`, `file`, `error`). Subagent không đổi viewport, không cuộn, không chụp: những việc đó vẫn do bạn làm.
-     - Có context-mode → có thể chạy qua context-mode thay cho subagent.
-     - Không có Agent tool (vd. agy) → tự chạy `javascript_tool` như cũ và ghi file ngay.
+   - Gửi [references/collect-styles.js](references/collect-styles.js) vào `javascript_tool` với `ROOT` = selector đó, `LIMIT` = 200 → ghi ngay kết quả ra `RUN/styles-<section>.json` (thêm khoá `"section": "<slug Figma tương ứng>"`), không đọc lại hay in lại vào hội thoại. Có context-mode → chạy qua context-mode. Việc này chạy ngay trong phiên (không giao subagent) để giữ đúng tab Chrome đang mở và chọn đúng phần tử.
    - `scroll_to` section, ghi `scrollY`, `computer screenshot` với `save_to_disk: true` → `RUN/shots/demo-<section>.png`. Ảnh là viewport: toạ độ dùng khi khoanh = toạ độ trang − `scrollY` lúc chụp.
 3. Xong → trả viewport về mặc định (`resize_window` preset desktop / kích thước ban đầu).
 

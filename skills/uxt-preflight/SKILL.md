@@ -4,7 +4,7 @@ description: Giai đoạn 0 của /ui-ux-tester — kiểm tra connector (ClickU
 user-invocable: false
 context: fork
 agent: general-purpose
-model: haiku
+model: sonnet
 effort: low
 background: false
 ---
@@ -17,7 +17,7 @@ Mục tiêu: biết chắc đủ điều kiện chạy giai đoạn kế tiếp,
 
 Đầu vào: `$ARGUMENTS` (task ID hoặc link ClickUp, kèm "làm mới" nếu user yêu cầu).
 
-Trên Claude Code, skill này chạy trong **subagent riêng (Haiku, effort low)**: không thấy hội thoại, mọi thứ lấy từ `$ARGUMENTS` và `state.json`. Subagent **không hỏi user**: ghi đủ mục thiếu vào phần trả về (mục 5), lệnh điều phối sẽ hỏi. Thư mục plugin: `${CLAUDE_PLUGIN_ROOT}`. Trên agy, chạy ngay trong phiên như các skill khác.
+Trên Claude Code, skill này chạy trong **subagent riêng (Sonnet, effort low)**: không thấy hội thoại, mọi thứ lấy từ `$ARGUMENTS` và `state.json`. Subagent **không hỏi user**: ghi đủ mục thiếu vào phần trả về (mục 5), lệnh điều phối sẽ hỏi. Thư mục plugin: `${CLAUDE_PLUGIN_ROOT}`. Trên agy, chạy ngay trong phiên như các skill khác.
 
 ## 1. State
 
