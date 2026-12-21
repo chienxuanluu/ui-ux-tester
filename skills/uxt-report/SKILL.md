@@ -2,11 +2,18 @@
 name: uxt-report
 description: Giai đoạn 4 của /ui-ux-tester — in báo cáo cuối bằng tiếng Việt từ state.json và findings: subtask đã tạo, phần đã khớp, phần chưa kiểm tra kèm lý do, việc user cần làm tay. Cũng dùng khi dừng giữa chừng.
 user-invocable: false
+context: fork
+agent: general-purpose
+model: haiku
+effort: low
+background: false
 ---
 
 # Báo cáo
 
-Chỉ đọc `state.json` và `RUN/findings.json` (không gọi lại ClickUp / Figma, trừ khi cần link subtask chưa có trong state).
+Đầu vào: `$ARGUMENTS` (task ID, kèm giai đoạn và lý do nếu dừng giữa chừng). Trên Claude Code, skill này chạy trong **subagent riêng (Haiku, effort low)**, không thấy hội thoại: lấy mọi số liệu từ file bên dưới. Kết quả trả về chỉ là khung báo cáo, lệnh điều phối in lại nguyên văn. Trên agy, chạy ngay trong phiên.
+
+State: `.ui-ux-tester/<TASK_ID>/state.json`. Chỉ đọc `state.json` và `RUN/findings.json` (không gọi lại ClickUp / Figma, trừ khi cần link subtask chưa có trong state).
 
 In đúng khung này, bỏ mục rỗng:
 

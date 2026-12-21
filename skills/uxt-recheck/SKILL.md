@@ -2,6 +2,7 @@
 name: uxt-recheck
 description: Giai đoạn recheck của /ui-ux-tester — sau khi dev sửa, đo lại các bug đang chờ test (trạng thái như "testing"), so lại với Figma bằng cache + compare-texts, báo bug nào đã đạt / còn lỗi / phát sinh lỗi mới. Chỉ đổi trạng thái hoặc comment trên ClickUp khi user đồng ý.
 user-invocable: false
+effort: medium
 ---
 
 > Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](../uxt-preflight/references/platform-tools.md).
@@ -20,7 +21,7 @@ user-invocable: false
 ## 2. Đo lại — chỉ section liên quan
 
 - Figma: **dùng cache**, không gọi lại (trừ khi user nói design đã đổi → `figma-fetch.mjs --refresh`).
-- Demo: mở cùng chiều rộng frame (hỏi trước khi mở trình duyệt, như execute), chạy lại `collect-styles.js` **chỉ cho các section có bug cần kiểm**, ghi `RUN/recheck/styles-<section>.json`.
+- Demo: mở cùng chiều rộng frame (hỏi trước khi mở trình duyệt, như execute), chạy lại `collect-styles.js` **chỉ cho các section có bug cần kiểm**, ghi `RUN/recheck/styles-<section>.json`. Giao việc thu style cho subagent `uxt-style-collector` giống execute (mục 2), để JSON không vào hội thoại chính.
 - Typography: chạy lại `compare-texts.mjs` với các file mới → `RUN/recheck/compare.json`. Nhóm lệch của bug không còn → đạt.
 - Lỗi bằng mắt (thiếu phần tử, kích thước, trạng thái mặc định, nội dung): đo lại rect / kiểm DOM / chụp vùng đó.
 

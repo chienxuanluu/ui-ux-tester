@@ -2,6 +2,11 @@
 name: uxt-preflight
 description: Giai đoạn 0 của /ui-ux-tester — kiểm tra connector (ClickUp, Google Drive/Sheets, Figma, Chrome), đọc ClickUp task, tìm link Figma/demo/Sheet, tạo hoặc đọc state.json và trả danh sách thiếu. Tải trước mọi giai đoạn khác.
 user-invocable: false
+context: fork
+agent: general-purpose
+model: haiku
+effort: low
+background: false
 ---
 > Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](references/platform-tools.md).
 
@@ -9,6 +14,10 @@ user-invocable: false
 # Preflight
 
 Mục tiêu: biết chắc đủ điều kiện chạy giai đoạn kế tiếp, với ít tool call nhất.
+
+Đầu vào: `$ARGUMENTS` (task ID hoặc link ClickUp, kèm "làm mới" nếu user yêu cầu).
+
+Trên Claude Code, skill này chạy trong **subagent riêng (Haiku, effort low)**: không thấy hội thoại, mọi thứ lấy từ `$ARGUMENTS` và `state.json`. Subagent **không hỏi user**: ghi đủ mục thiếu vào phần trả về (mục 5), lệnh điều phối sẽ hỏi. Thư mục plugin: `${CLAUDE_PLUGIN_ROOT}`. Trên agy, chạy ngay trong phiên như các skill khác.
 
 ## 1. State
 
@@ -73,4 +82,4 @@ Thiếu (chặn): <...>
 Thiếu (không chặn): <...>
 ```
 
-Có mục **thiếu (chặn)** cho giai đoạn sắp chạy → dừng, hỏi user. Không tự tạo link, không đoán node-id.
+Có mục **thiếu (chặn)** cho giai đoạn sắp chạy → dừng và ghi rõ ở dòng "Thiếu (chặn)" (lệnh điều phối hỏi user). Không tự tạo link, không đoán node-id. Chỉ trả đúng khối trên, không kèm log hay nội dung task.

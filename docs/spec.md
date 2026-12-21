@@ -14,16 +14,16 @@ Không có giai đoạn → chạy tiếp từ giai đoạn chưa xong. Có giai
 
 ## 2. Giai đoạn
 
-| # | Giai đoạn | Skill | Effort đề xuất | Đầu ra | Dừng hỏi user khi |
+| # | Giai đoạn | Skill | Effort / model | Đầu ra | Dừng hỏi user khi |
 |---|---|---|---|---|---|
-| 0 | Preflight | `uxt-preflight` | low | `state.json`, danh sách thiếu | Thiếu connector / đầu vào |
-| 1 | Testing Scope | `uxt-testing-scope` | high | Tab `Testing Scope` trên Google Sheet | Có "Cần xác nhận" |
+| 0 | Preflight | `uxt-preflight` | low · Haiku (subagent) | `state.json`, danh sách thiếu | Thiếu connector / đầu vào |
+| 1 | Testing Scope | `uxt-testing-scope` | medium | Tab `Testing Scope` trên Google Sheet | Có "Cần xác nhận" |
 | 2 | Test case | `uxt-testcase` | medium | Tab `Testcases` trên cùng Sheet | Có "Cần xác nhận" |
-| 3 | Execute | `uxt-execute` | high | Subtask `[Bug] …` + ảnh khoanh | Trước khi mở trình duyệt, gặp đăng nhập, MCP lỗi |
-| 4 | Báo cáo | `uxt-report` | low | Báo cáo tiếng Việt trong chat | — |
+| 3 | Execute | `uxt-execute` | medium (thu style: subagent Haiku) | Subtask `[Bug] …` + ảnh khoanh | Trước khi mở trình duyệt, gặp đăng nhập, MCP lỗi |
+| 4 | Báo cáo | `uxt-report` | low · Haiku (subagent) | Báo cáo tiếng Việt trong chat | — |
 | — | Recheck (gọi riêng) | `uxt-recheck` | medium | Bảng đạt / còn lỗi / lỗi mới | Trước khi ghi bất cứ gì lên ClickUp |
 
-**Effort:** đầu mỗi giai đoạn, lệnh điều phối áp dụng mục 3 rules global (so mức đề xuất với mức đang chạy, hỏi bằng nút chọn nếu khác). Mức đề xuất có thể nâng một bậc theo kích thước task: >8 section Figma hoặc >30 test case → nâng giai đoạn tương ứng một bậc.
+**Effort / model:** đặt trong frontmatter từng skill (`effort`, và `context: fork` + `model: haiku` cho preflight, report); Claude Code tự áp khi tải skill, lệnh điều phối không hỏi user đổi effort. Thu style trang demo ở execute / recheck giao cho subagent `agents/uxt-style-collector.md` (Haiku). Task lớn (>8 section Figma hoặc >30 test case): user có thể đặt `CLAUDE_CODE_EFFORT_LEVEL=high` (ưu tiên hơn frontmatter). Giai đoạn cần hỏi user giữa chừng giữ model phiên. agy không đọc các trường này.
 
 ## 3. Lưu trữ
 
@@ -52,6 +52,7 @@ Không có giai đoạn → chạy tiếp từ giai đoạn chưa xong. Có giai
 - Figma screenshot qua URL + curl, không dùng base64 inline.
 - So từng section; chỉ zoom/screenshot vùng cần.
 - State file thay vì đọc lại task / sheet nhiều lần.
+- Việc đọc nhiều, ít suy luận (preflight, report, thu style) chạy bằng Haiku trong subagent; chỉ bản tóm tắt quay về hội thoại chính.
 
 ## 6. Quy tắc an toàn
 

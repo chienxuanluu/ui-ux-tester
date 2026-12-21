@@ -2,6 +2,7 @@
 name: uxt-testing-scope
 description: Giai đoạn 1 của /ui-ux-tester — sinh hoặc cập nhật Testing Scope (6 mục) cho một ClickUp task, ghi vào tab "Testing Scope" của Google Sheet của task, share link và gắn vào task. Hỏi lại các điểm "Cần xác nhận" đến khi chốt.
 user-invocable: false
+effort: medium
 ---
 > Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](../uxt-preflight/references/platform-tools.md).
 
