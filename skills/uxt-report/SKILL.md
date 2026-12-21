@@ -36,9 +36,10 @@ Giai đoạn đã xong: scope ✓ · testcase ✓ · execute ✓
 ### Case Fail không có bug
 - <TC-xxx> — lý do (chờ xác nhận / trùng bug <link> / bug Reject). Mục này phải rỗng hoặc có lý do cho từng case.
 
-### Kết quả kiểm lại (khi chạy recheck)
-| Bug | Kết quả | Hiện tại vs design |
-|---|---|---|
+### Kết quả kiểm lại <dd/mm> (khi chạy recheck)
+- Còn lệch (<n>): [<Tên bug mới>](<link>) — trùng bug cũ cũng được, coi như chưa fix xong
+- Cần xác nhận: <global / content>
+- Không còn thấy lệch nào khác → các bug cũ không có trong danh sách trên coi như đã sửa
 
 ### Ghi chú (lệch nhỏ, không tạo bug)
 - <Section / phần tử>: <design> vs <demo> — lý do không tạo bug (≤1px / ≤0.05em / line-height Auto)

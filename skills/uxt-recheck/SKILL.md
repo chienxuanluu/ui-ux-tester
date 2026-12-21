@@ -1,51 +1,40 @@
 ---
 name: uxt-recheck
-description: Giai đoạn recheck của /ui-ux-tester — sau khi dev sửa, đo lại các bug đang chờ test (trạng thái như "testing"), so lại với Figma bằng cache + compare-texts, báo bug nào đã đạt / còn lỗi / phát sinh lỗi mới. Chỉ đổi trạng thái hoặc comment trên ClickUp khi user đồng ý.
+description: Giai đoạn recheck của /ui-ux-tester — sau khi dev sửa, test lại MỘT lượt trang demo so với Figma (dùng cache), không đọc lại bug / kết quả cũ. Lệch còn thấy → tạo bug mới có ảnh (trùng bug cũ cũng được, coi như chưa fix xong); đã sửa thì tự không xuất hiện.
 user-invocable: false
 effort: medium
 ---
 
 > Tên tool ghi theo Claude Code. Nền tảng khác (vd. Antigravity `agy`): tra [platform-tools.md](../uxt-preflight/references/platform-tools.md).
 
-# Recheck
+# Recheck — test lại một lượt
 
-Đầu vào: `state.json` (đã có `execute`), cache Figma `RUN/figma/`, subtask hiện tại của task. Mọi lệnh ClickUp truyền `state.task.workspace_id`.
+Nguyên tắc: **không nạp dữ liệu cũ**. Không đọc `state.bugs`, `findings.json`, `compare-*.json` cũ, subtask, comment hay mô tả bug cũ, không đọc lại Sheet. Chỉ test lại trang hiện tại so với design. Bug đã sửa sẽ tự không xuất hiện; lệch còn thấy thì ghi lại, trùng bug cũ cũng được (coi như chưa fix xong).
 
-## 1. Chọn bug cần kiểm lại
+Đầu vào duy nhất từ `state.json`: `task` (id, workspace_id, list_id), `inputs` (link Figma, demo), `notes` (PLUGIN_DIR, lựa chọn upload ảnh). Figma: **dùng cache** `RUN/figma/` (`--refresh` chỉ khi user nói design đã đổi).
 
-1. `clickup_get_task` include subtasks → danh sách subtask `[Bug] …` (và subtask chỉnh sửa khác nếu user yêu cầu).
-2. Trạng thái "dev đã sửa, chờ test": mặc định `testing`. Lần đầu chạy recheck cho list này → hỏi user tên trạng thái đúng (vd. `testing`, `ready for qa`) và ghi vào `state.notes`.
-3. Bỏ qua bug `reject`, `live` / `closed` (đã xong) trừ khi user chỉ định.
-4. Ghép mỗi bug với `state.bugs[]` (ảnh, finding, case). Bug không có trong state (do người tạo tay) → đọc tên bug để biết vị trí + giá trị design cần đạt.
+Thư mục lượt này: `RUN/recheck-<YYYYMMDD-HHmm>/` (gọi là `RC/`), luôn mới, không đọc thư mục recheck cũ.
 
-## 2. Đo lại — chỉ section liên quan
+## 1. Test lại
 
-- Figma: **dùng cache**, không gọi lại (trừ khi user nói design đã đổi → `figma-fetch.mjs --refresh`).
-- Demo: mở cùng chiều rộng frame (hỏi trước khi mở trình duyệt, như execute), chạy lại `collect-styles.js` **chỉ cho các section có bug cần kiểm**, ghi `RUN/recheck/styles-<section>.json`.
-- Typography: chạy lại `compare-texts.mjs` với các file mới → `RUN/recheck/compare.json`. Nhóm lệch của bug không còn → đạt.
-- Lỗi bằng mắt (thiếu phần tử, kích thước, trạng thái mặc định, nội dung): đo lại rect / kiểm DOM / chụp vùng đó.
+Làm đúng như `uxt-execute` mục 0, 2, 3a–3c, 4, nhưng ghi mọi file vào `RC/` thay cho `RUN/`:
 
-## 3. Kết luận từng bug
+- Xin phép mở trình duyệt một lần (mục 0).
+- Đo mọi section có trong Figma (mục 2), so typography bằng `compare-texts.mjs` (mục 3a), kiểm bằng mắt (3b), checklist chung (3c).
+- Phân loại như mục 3d, nhưng **không hỏi user** trong lượt này: chỉ `class = bug` được tạo bug; `global`, `content`, `note` chỉ ghi vào báo cáo.
+- Ảnh khoanh bằng `annotate.mjs` (mục 4), ra `RC/bugs/`.
 
-| Kết quả | Điều kiện |
-|---|---|
-| **Đạt** | Mọi điểm lệch trong bug đã về trong ngưỡng (≤1px, ≤0.05em, đúng màu / nội dung) |
-| **Còn lỗi** | Còn ít nhất một điểm vượt ngưỡng → ghi giá trị hiện tại vs design |
-| **Lỗi mới** | Sửa làm phát sinh lệch khác ở cùng section (vd. sửa line-height làm text tràn) |
+## 2. Tạo bug — không chống trùng
 
-Còn lỗi / lỗi mới → tạo ảnh khoanh mới bằng `annotate.mjs` (`RUN/recheck/bugs/`), như execute.
+Theo quy ước `uxt-execute` mục 5 (task type `Bug`, mô tả chỉ có ảnh, gộp theo `group`, **tự upload ảnh**), với hai khác biệt:
 
-## 4. Ghi kết quả (cần user đồng ý)
+- **Bỏ bước chống trùng**: không gọi `clickup_get_task` để lấy subtask, không so với bug cũ.
+- Tên thêm hậu tố ngày: `[Bug] <vị trí>: <lỗi, demo vs design> — kiểm lại <dd/mm>`.
 
-1. In bảng kết quả trước (bug → Đạt / Còn lỗi / Lỗi mới, giá trị hiện tại).
-2. Hỏi user **một lần** có cập nhật lên ClickUp không và theo cách nào:
-   - Đạt → đổi trạng thái sang trạng thái user chỉ định (vd. `live`), hoặc chỉ comment.
-   - Còn lỗi → comment ảnh khoanh mới + giá trị hiện tại, giữ/đổi trạng thái theo user.
-   - Lỗi mới → tạo bug mới theo quy ước của execute (task type `Bug`, mô tả chỉ có ảnh).
-3. User không đồng ý → không ghi gì lên ClickUp; chỉ báo cáo.
-4. Cập nhật Status test case liên quan trong Sheet theo đúng quy tắc mục 6 của execute (tìm cột theo header, ghi từng ô, không đụng header).
-5. State: `rechecks += { date, results: [{ bug_id, result, values }] }`.
+Không đổi trạng thái, không comment vào bug cũ; user tự đóng bug cũ không còn xuất hiện.
 
-## 5. Báo cáo
+## 3. Lưu và báo cáo
 
-Dùng `uxt-report` với thêm mục "Kết quả kiểm lại".
+- Không cập nhật Status test case trong Sheet ở lượt này.
+- State: `rechecks += { date, dir, bugs: [{ id, name, images }], notes_count }`. Không ghi đè `state.bugs`.
+- Chuyển sang `uxt-report` (tham số: task ID + `recheck`), mục "Kết quả kiểm lại": các bug còn lệch (link), các mục `global` / `content` cần xác nhận, ghi chú lệch nhỏ.

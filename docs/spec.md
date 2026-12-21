@@ -21,7 +21,7 @@ Không có giai đoạn → chạy tiếp từ giai đoạn chưa xong. Có giai
 | 2 | Test case | `uxt-testcase` | medium | Tab `Testcases` trên cùng Sheet | Có "Cần xác nhận" |
 | 3 | Execute | `uxt-execute` | medium | Subtask `[Bug] …` + ảnh khoanh | Trước khi mở trình duyệt, gặp đăng nhập, MCP lỗi |
 | 4 | Báo cáo | `uxt-report` | low · Sonnet (subagent) | Báo cáo tiếng Việt trong chat | — |
-| — | Recheck (gọi riêng) | `uxt-recheck` | medium | Bảng đạt / còn lỗi / lỗi mới | Trước khi ghi bất cứ gì lên ClickUp |
+| — | Recheck (gọi riêng) | `uxt-recheck` | medium | Test lại một lượt, không đọc bug cũ; lệch còn thấy → bug mới (trùng cũng được) | Trước khi mở trình duyệt |
 
 **Effort / model:** đặt trong frontmatter từng skill (`effort`, và `context: fork` + `model: sonnet` cho preflight, report); Claude Code tự áp khi tải skill, lệnh điều phối không hỏi user đổi effort. Task lớn (>8 section Figma hoặc >30 test case): user có thể đặt `CLAUDE_CODE_EFFORT_LEVEL=high` (ưu tiên hơn frontmatter). Giai đoạn cần hỏi user giữa chừng giữ model phiên. agy không đọc các trường này.
 

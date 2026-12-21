@@ -65,6 +65,8 @@ Kiểm tra thêm `node` (cho `scripts/annotate.mjs`) và Chrome tại `/Applicat
    - Sheet: link `docs.google.com/spreadsheets/d/<id>` dưới tiêu đề `Tài liệu kiểm thử` hoặc tên `UI/UX Test — <TASK_ID>`.
 4. Đã có subtask `[Bug] …` → nạp vào `bugs` (id, tên, trạng thái) để giai đoạn execute không tạo trùng.
 
+**Khi `$ARGUMENTS` có `recheck`**: `state.json` đã có `task` + `inputs` → bỏ qua cả mục 3 (không đọc lại task, comment, subtask), chỉ kiểm connector và cache Figma. Không nạp bug cũ.
+
 ## 4. Kích thước (để chỉnh effort)
 
 - **Lấy Figma vào cache ngay tại đây** (một lần cho cả task): có `FIGMA_TOKEN` → chạy `node "<PLUGIN_DIR>/scripts/figma-fetch.mjs" --file <fileKey> --node <nodeId>... --out .ui-ux-tester/<TASK_ID>/figma` (cache có rồi thì script trả ngay, không gọi API). `<PLUGIN_DIR>`: theo bảng trong platform-tools.md (Claude Code: `CLAUDE_PLUGIN_ROOT` hoặc tìm trong `~/.claude/plugins`; agy: tìm trong `~/.gemini/config/plugins`); ghi vào `state.notes`.

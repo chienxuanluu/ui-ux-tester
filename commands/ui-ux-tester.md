@@ -18,7 +18,7 @@ Nếu `$ARGUMENTS` rỗng, `help` hoặc `?`, in đúng khối này rồi dừng
 /ui-ux-tester <task> scope        chỉ sinh / cập nhật Testing Scope
 /ui-ux-tester <task> testcase     chỉ sinh / cập nhật Test case
 /ui-ux-tester <task> execute      chỉ chạy so sánh demo vs Figma, tạo Bug
-/ui-ux-tester <task> recheck      dev đã sửa: đo lại bug đang chờ test, báo đạt / còn lỗi
+/ui-ux-tester <task> recheck      dev đã sửa: test lại một lượt, lệch còn thấy thì tạo bug mới
 /ui-ux-tester <task> report       chỉ in báo cáo cuối
 
 <task> = ClickUp task ID (vd. 86abc123, DEV-1234) hoặc link task.
@@ -28,7 +28,7 @@ Trước khi chạy: clone Figma ra space riêng, gắn link Figma selection + l
 ## Quy trình
 
 1. **Tách tham số**: `<task>` (ID hoặc link — lấy ID từ link `/t/<id>`) và giai đoạn (tuỳ chọn).
-2. **Preflight — luôn chạy**: tải skill `uxt-preflight` với tham số `<task>` (thêm "làm mới" nếu user yêu cầu). Trên Claude Code nó chạy trong subagent Sonnet riêng, tạo/đọc `.ui-ux-tester/<TASK_ID>/state.json` và chỉ trả khối tóm tắt. Thiếu thứ gì chặn giai đoạn kế tiếp → bạn báo user và dừng (subagent không hỏi user).
+2. **Preflight — luôn chạy**: tải skill `uxt-preflight` với tham số `<task>` (thêm `recheck` nếu giai đoạn là recheck, "làm mới" nếu user yêu cầu). Trên Claude Code nó chạy trong subagent Sonnet riêng, tạo/đọc `.ui-ux-tester/<TASK_ID>/state.json` và chỉ trả khối tóm tắt. Thiếu thứ gì chặn giai đoạn kế tiếp → bạn báo user và dừng (subagent không hỏi user).
 3. **Chọn giai đoạn**: theo tham số, hoặc giai đoạn đầu tiên chưa có trong `state.phases_done`, theo thứ tự `scope → testcase → execute → report`. `recheck` chỉ chạy khi user gọi rõ (sau khi dev sửa).
 4. **Effort / model**: Claude Code tự áp mức trong frontmatter từng skill (bảng dưới) khi tải skill, nên **không hỏi user đổi effort** ở mỗi giai đoạn. Báo một dòng `Giai đoạn <n>: <việc> · effort <mức> · <model>` rồi làm. Task lớn (`state.size.figma_sections > 8` hoặc `state.size.testcases > 30`) → báo thêm một dòng: muốn chạy mức cao hơn thì mở Claude Code với `CLAUDE_CODE_EFFORT_LEVEL=high` (biến này được ưu tiên hơn frontmatter). agy không đọc frontmatter này: báo mức đề xuất một dòng, user chạy lại `agy --effort <mức>` nếu muốn.
 5. **Chạy giai đoạn** bằng skill tương ứng. Xong → ghi vào `state.phases_done`, cập nhật state.
