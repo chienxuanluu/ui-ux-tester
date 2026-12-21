@@ -39,6 +39,7 @@ Khác biệt so với Claude Code (hỏi lựa chọn, effort, trình duyệt, t
 ## Cần có
 
 - Connector: **ClickUp**, **Google Drive**, **Google Sheets**, **Figma**; trình duyệt **Claude in Chrome**.
+- Chạy phiên Claude Code bằng **Sonnet hoặc Opus**, không dùng Haiku (không đủ tin cậy cho bước chọn phần tử, upload ảnh).
 - `node` và Google Chrome (script ghép ảnh dùng Chrome headless; đặt `CHROME_PATH` nếu Chrome ở chỗ khác).
 - **Khuyến nghị: `FIGMA_TOKEN`** (Figma → Settings → Security → Personal access token, quyền đọc file). Đặt trong shell, ví dụ `export FIGMA_TOKEN=...` trong `~/.zshrc`. Có token, plugin lấy Figma bằng REST API gọi gộp (~2 request mỗi frame) rồi lưu cache, không tốn hạn mức Figma MCP. Không có token → dùng Figma MCP.
 - Tuỳ chọn: [context-mode](https://github.com/mksglu/context-mode) (cần Node ≥ 24.15) để giảm token; graphify khi test project có source code.
@@ -57,9 +58,8 @@ Khác biệt so với Claude Code (hỏi lựa chọn, effort, trình duyệt, t
 | `skills/uxt-testing-scope` | Testing Scope (6 mục) → tab `Testing Scope` |
 | `skills/uxt-testcase` | Test case → tab `Testcases` |
 | `skills/uxt-execute` | So demo với Figma, ảnh khoanh, subtask Bug |
-| `skills/uxt-recheck` | Dev đã sửa: đo lại bug chờ test, báo đạt / còn lỗi |
+| `skills/uxt-recheck` | Dev đã sửa: test lại một lượt, không đọc bug cũ, lệch còn thấy thì tạo bug mới |
 | `skills/uxt-report` | Báo cáo cuối |
-| `agents/uxt-style-collector.md` | Subagent Haiku thu style một section, ghi file, trả một dòng |
 | `scripts/annotate.mjs` | Ghép + khoanh ảnh design / demo |
 | `scripts/figma-fetch.mjs` | Lấy Figma qua REST (gọi gộp, cache, xử lý 429) |
 | `scripts/compare-texts.mjs` | So typography mọi text Figma vs demo, gộp lỗi cùng loại, chính tả, lệch toàn trang |
