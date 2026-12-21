@@ -52,13 +52,14 @@ Khác biệt so với Claude Code (hỏi lựa chọn, effort, trình duyệt, t
 
 | Đường dẫn | Vai trò |
 |---|---|
-| `commands/ui-ux-tester.md` | Lệnh điều phối, chọn giai đoạn, hỏi effort |
+| `commands/ui-ux-tester.md` | Lệnh điều phối, chọn giai đoạn (effort / model đặt sẵn trong frontmatter từng skill) |
 | `skills/uxt-preflight` | Kiểm tra connector, đọc task, state |
 | `skills/uxt-testing-scope` | Testing Scope (6 mục) → tab `Testing Scope` |
 | `skills/uxt-testcase` | Test case → tab `Testcases` |
 | `skills/uxt-execute` | So demo với Figma, ảnh khoanh, subtask Bug |
 | `skills/uxt-recheck` | Dev đã sửa: đo lại bug chờ test, báo đạt / còn lỗi |
 | `skills/uxt-report` | Báo cáo cuối |
+| `agents/uxt-style-collector.md` | Subagent Haiku thu style một section, ghi file, trả một dòng |
 | `scripts/annotate.mjs` | Ghép + khoanh ảnh design / demo |
 | `scripts/figma-fetch.mjs` | Lấy Figma qua REST (gọi gộp, cache, xử lý 429) |
 | `scripts/compare-texts.mjs` | So typography mọi text Figma vs demo, gộp lỗi cùng loại, chính tả, lệch toàn trang |
