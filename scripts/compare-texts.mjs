@@ -18,12 +18,13 @@
 //   missing:  [{ section, text, figma_rect }],     // text có trong Figma, không tìm thấy trên demo
 //   notes:    [{ kind, ... }]                       // lệch nhỏ / line-height Auto / alpha — không tạo bug
 // }
-// Ngưỡng: font-size > 1px, line-height > 0.05em, letter-spacing > 0.5px, weight khác, màu hex khác.
+// Ngưỡng: font-size > 1px, line-height > 0.05em, letter-spacing > 0.5px, weight khác, màu hex khác,
+//         text-align khác (chỉ khi khung rộng hơn chữ), khoảng cách tới text kế bên lệch > 2px (spacing).
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 
-const TH = { fs: 1, lh: 0.05, ls: 0.5 };
+const TH = { fs: 1, lh: 0.05, ls: 0.5, sp: 2 };   // sp: khoảng cách giữa các text (px)
 const GLOBAL_MIN_SECTIONS = 3;
 // Thuộc tính thường do token/biến toàn trang quyết định: lệch đồng loạt → hỏi "chủ định hay lỗi" một lần.
 const TOKEN_PROPS = new Set(['color', 'font-family', 'letter-spacing']);
@@ -52,6 +53,16 @@ const hexOf = (c) => (c ? String(c).split(' ')[0].toUpperCase() : null);
 const alphaOf = (c) => { const m = String(c ?? '').match(/a([\d.]+)/); return m ? +m[1] : 1; };
 const family = (f) => (f ? String(f).split(',')[0].replace(/["']/g, '').trim().toLowerCase() : null);
 const r2 = (n) => Math.round(n * 100) / 100;
+// Căn lề chuẩn hoá: Figma LEFT/CENTER/RIGHT/JUSTIFIED, CSS left/start/center/right/end/justify.
+const alignOf = (v) => {
+  const k = String(v ?? '').toLowerCase().replace('-webkit-', '');
+  if (!k) return null;
+  if (k === 'start' || k === 'left') return 'left';
+  if (k === 'end' || k === 'right') return 'right';
+  if (k === 'center') return 'center';
+  if (k.startsWith('justif')) return 'justify';
+  return null;
+};
 
 function dice(x, y) {                     // độ giống chuỗi (bigram), 0..1
   if (x === y) return 1;
@@ -155,6 +166,42 @@ for (const [f, d] of pairs) {
   if (norm(rf) === norm(rd) && rf !== rd) {
     const caseOf = (s) => (s === s.toUpperCase() ? 'UPPERCASE' : s === s.toLowerCase() ? 'lowercase' : 'Mixed');
     if (caseOf(rf) !== caseOf(rd)) diffs.push({ prop: 'text-case', design: caseOf(rf), demo: caseOf(rd), ...where });
+  }
+
+  // Căn lề chữ: chỉ so khi cả hai bên có giá trị (khung rộng hơn chữ).
+  const fta = alignOf(f.ta), dta = alignOf(d.ta);
+  if (fta && dta && fta !== dta) diffs.push({ prop: 'text-align', design: fta, demo: dta, ...where });
+}
+
+// ---- khoảng cách (spacing) ----
+// Với mỗi text đã ghép, tìm text gần nhất bên dưới (cùng cột) và bên phải (cùng hàng) trong cùng section theo Figma,
+// rồi so khoảng trống giữa hai khung ở Figma và demo. Text bị lệch line-height / font-size thì chỉ ghi chú,
+// vì khung chữ đổi chiều cao sẽ làm khoảng cách đổi theo.
+const typoOff = new Set(diffs.filter((x) => ['line-height', 'font-size'].includes(x.prop)).map((x) => x.demo_sel + '|' + x.text));
+const box = (r) => (Array.isArray(r) && r.length === 4 ? { x: r[0], y: r[1], w: r[2], h: r[3] } : null);
+const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0;
+const spaced = pairs.map(([f, d]) => ({ f, d, fb: box(f.rect), db: box(d.rect) })).filter((p) => p.fb && p.db);
+for (const a of spaced) {
+  const same = spaced.filter((b) => b !== a && b.f.section === a.f.section);
+  const below = same.filter((b) => b.fb.y >= a.fb.y + a.fb.h - 1 && overlap(a.fb.x, a.fb.x + a.fb.w, b.fb.x, b.fb.x + b.fb.w))
+    .sort((p, q) => p.fb.y - q.fb.y)[0];
+  const right = same.filter((b) => b.fb.x >= a.fb.x + a.fb.w - 1 && overlap(a.fb.y, a.fb.y + a.fb.h, b.fb.y, b.fb.y + b.fb.h))
+    .sort((p, q) => p.fb.x - q.fb.x)[0];
+  for (const [b, dir] of [[below, 'dọc'], [right, 'ngang']]) {
+    if (!b) continue;
+    const gf = dir === 'dọc' ? b.fb.y - (a.fb.y + a.fb.h) : b.fb.x - (a.fb.x + a.fb.w);
+    const gd = dir === 'dọc' ? b.db.y - (a.db.y + a.db.h) : b.db.x - (a.db.x + a.db.w);
+    if (gd < -1) continue;                         // demo đổi bố cục (không còn dưới / bên phải) → để kiểm bằng mắt
+    const dv = Math.abs(gf - gd);
+    if (dv <= 0.5) continue;
+    const item = {
+      prop: `spacing ${dir}`, design: `${Math.round(gf)}px`, demo: `${Math.round(gd)}px`,
+      text: `${a.f.text} → ${b.f.text}`, section: a.f.section,
+      figma_rect: [a.f.rect, b.f.rect], demo_rect: [a.d.rect, b.d.rect], demo_sel: a.d.sel,
+    };
+    const typo = typoOff.has(a.d.sel + '|' + a.f.text) || typoOff.has(b.d.sel + '|' + b.f.text);
+    if (dv > TH.sp && !typo) diffs.push(item);
+    else notes.push({ kind: typo ? 'spacing (có lệch line-height / font-size)' : 'spacing nhỏ', ...item });
   }
 }
 

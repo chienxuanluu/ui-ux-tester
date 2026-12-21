@@ -61,9 +61,11 @@ node "<PLUGIN_DIR>/scripts/compare-texts.mjs" --figma RUN/figma/<frame>/texts.js
 
 - Ghép text Figma ↔ demo theo nội dung (giống ≥ 0.8 nhưng khác chữ → `spelling`: nghi sai chính tả / sai nội dung).
 - So font-size (> 1px), font-weight, line-height **theo em, 3 số lẻ** (> 0.05em), màu hex + opacity, font-family, letter-spacing (> 0.5px), hoa/thường thực tế.
+- **Căn lề chữ** (`text-align`): left / center / right / justify, chỉ so khi khung chữ rộng hơn dòng chữ (Figma không phải auto-width).
+- **Spacing** giữa các text: với mỗi text, so khoảng trống tới text gần nhất bên dưới (`spacing dọc`) và bên phải (`spacing ngang`) trong cùng section; lệch > 2px → nhóm lỗi. Text đã lệch line-height / font-size thì spacing chỉ vào `notes` (khung chữ đổi cao làm khoảng cách đổi theo). Ảnh lỗi spacing: khoanh cả hai phần tử (`figma_rect` / `demo_rect` là cặp khung) và ghi khoảng cách hai bên.
 - **Gộp** cùng một lệch qua nhiều section thành một `group` (vd. `line-height 1.286em → 1.4em` ở hero, about, blog).
 - Đánh dấu `global: true` khi màu / font-family / letter-spacing lệch giống nhau ở ≥ 3 section — dấu hiệu token toàn trang.
-- `notes`: lệch nhỏ, line-height Auto → chỉ ghi chú, **không** tạo bug.
+- `notes`: lệch nhỏ, line-height Auto, spacing ≤ 2px → chỉ ghi chú, **không** tạo bug.
 - `missing`: text có trong Figma, không thấy trên demo → kiểm bằng mắt (thiếu phần tử, hay đổi nội dung).
 
 Mỗi `group` (không global) là ứng viên **một** bug. Typography Fail trong test case mà `groups` rỗng → kiểm lại input (thiếu section nào, `LIMIT` đủ chưa) trước khi kết luận Pass.
@@ -71,7 +73,7 @@ Mỗi `group` (không global) là ứng viên **một** bug. Typography Fail tro
 ### 3b. Bằng mắt + DOM — theo từng section
 
 - Thiếu / thừa phần tử; text lặp; thứ tự sai; ảnh sai / lặp trong cùng section.
-- Kích thước ảnh, độ rộng container (`maxWidth`, rect), chiều cao section, gap chính.
+- Kích thước ảnh, độ rộng container (`maxWidth`, rect), chiều cao section, khoảng cách quanh phần tử không phải text (ảnh, nút, card) — spacing giữa các text đã có ở 3a.
 - Trạng thái mặc định (tab/accordion mở sẵn, slide đầu, nút active).
 - Responsive tablet/mobile: chỉ so khi Figma có frame tương ứng (lặp bước 2 + 3a với độ rộng frame đó). Không có frame → chỉ ghi lỗi vỡ layout rõ ràng (tràn ngang, chữ đè nhau), còn lại ghi "chưa kiểm tra — không có design".
 

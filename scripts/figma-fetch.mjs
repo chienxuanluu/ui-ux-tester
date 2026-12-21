@@ -11,7 +11,7 @@
 //
 // Kết quả (mỗi frame một thư mục <out>/<frame-slug>/):
 //   frame.json   { id, name, width, height, sections: [{ id, name, slug, rect, image }] }
-//   texts.json   [{ section, name, text, fs, fw, lh, color, ff, ls, tt, rect }]   (line-height theo em)
+//   texts.json   [{ section, name, text, fs, fw, lh, color, ff, ls, tt, ta, rect }]   (line-height theo em; ta = căn lề, bỏ khi auto-width)
 //   img/<slug>.png   ảnh từng section (và _frame.png nếu Figma render được)
 //   raw.json     JSON gốc của node (chỉ đọc khi thật cần)
 // stdout: JSON tóm tắt.
@@ -131,6 +131,8 @@ function collectTexts(node, section, origin, acc) {
       ff: st.fontFamily ?? null,
       ls: st.letterSpacing ? r2(st.letterSpacing) : undefined,
       tt: st.textCase && st.textCase !== 'ORIGINAL' ? st.textCase : undefined,
+      // Căn lề chỉ có nghĩa khi khung text rộng hơn chữ (không phải auto-width).
+      ta: st.textAutoResize === 'WIDTH_AND_HEIGHT' ? undefined : (st.textAlignHorizontal || 'LEFT').toLowerCase(),
       mixed: node.styleOverrideTable && Object.keys(node.styleOverrideTable).length ? true : undefined,
       rect: relRect(node, origin),
     });

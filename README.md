@@ -62,7 +62,7 @@ Khác biệt so với Claude Code (hỏi lựa chọn, effort, trình duyệt, t
 | `skills/uxt-report` | Báo cáo cuối |
 | `scripts/annotate.mjs` | Ghép + khoanh ảnh design / demo |
 | `scripts/figma-fetch.mjs` | Lấy Figma qua REST (gọi gộp, cache, xử lý 429) |
-| `scripts/compare-texts.mjs` | So typography mọi text Figma vs demo, gộp lỗi cùng loại, chính tả, lệch toàn trang |
+| `scripts/compare-texts.mjs` | So typography, căn lề chữ và spacing giữa các text Figma vs demo, gộp lỗi cùng loại, chính tả, lệch toàn trang |
 | `docs/spec.md` | Spec |
 
 State và ảnh mỗi lần chạy nằm ở `.ui-ux-tester/<TASK_ID>/` trong thư mục đang làm việc.

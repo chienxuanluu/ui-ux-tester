@@ -41,6 +41,10 @@
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
     const fs = parseFloat(cs.fontSize);
+    // Căn lề chỉ có nghĩa khi có ít nhất một dòng chữ ngắn hơn khung từ 2px.
+    const range = document.createRange(); range.selectNodeContents(el);
+    const lineWs = [...range.getClientRects()].map(r => r.width).filter(w => w > 0);
+    const ta = lineWs.length && rect.width - Math.min(...lineWs) >= 2 ? cs.textAlign : undefined;
     const lhPx = cs.lineHeight === 'normal' ? null : parseFloat(cs.lineHeight);
     items.push({
       sel: path(el),
@@ -52,6 +56,7 @@
       ff: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
       tt: cs.textTransform !== 'none' ? cs.textTransform : undefined,
       ls: cs.letterSpacing !== 'normal' ? cs.letterSpacing : undefined,
+      ta,
       rect: [r2(rect.left + scrollX), r2(rect.top + scrollY), r2(rect.width), r2(rect.height)],
     });
   }

@@ -76,7 +76,7 @@ Plugin được phát triển theo speckit: spec (file này) → plan → tasks 
 So sánh task chạy tay theo skill với task chạy bằng plugin:
 
 1. Mỗi case Fail phải có bug hoặc lý do (execute §7).
-2. Typography so **mọi** text bằng `compare-texts.mjs`, gộp lệch cùng loại qua nhiều section thành một bug.
+2. Typography, căn lề chữ và spacing giữa các text so **mọi** text bằng `compare-texts.mjs`, gộp lệch cùng loại qua nhiều section thành một bug.
 3. Quy ước bug bắt buộc: task type `Bug`, mô tả chỉ có ảnh nhúng.
 4. Ghi Status vào Sheet theo tên cột, từng ô, không đụng header.
 5. Checklist chung của team (Theme Frontend) theo loại trang.
