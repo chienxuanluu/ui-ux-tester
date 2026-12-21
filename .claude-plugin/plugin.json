@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "ui-ux-tester",
   "displayName": "UI/UX Tester Kit",
-  "version": "0.6.0",
+  "version": "1.1.0",
   "description": "Một lệnh /ui-ux-tester <clickup-task>: đọc task → sinh Testing Scope → sinh Test case (Google Sheet) → so demo với Figma → tạo subtask Bug có ảnh khoanh → báo cáo.",
   "author": { "name": "chienxuanluu" },
   "license": "MIT",
