@@ -13,9 +13,9 @@ effort: medium
 
 ## 0. Xin phép một lần
 
-Trước khi mở bất kỳ trang nào, hỏi user một câu, liệt kê: các link demo sẽ mở, việc sẽ làm (đổi viewport, chụp màn hình, đọc style bằng JS). Đồng ý → áp dụng cho cả giai đoạn này. Gặp trang đăng nhập / storefront password / password store → **dừng, nhờ user tự nhập**, không nhập hộ.
+Trước khi mở bất kỳ trang nào, hỏi user **một câu duy nhất** "Chạy execute?", liệt kê: các link demo sẽ mở, việc sẽ làm (đổi viewport, chụp màn hình, đọc style bằng JS), và sẽ tạo subtask Bug trên ClickUp + cập nhật Status test case. Đồng ý → áp dụng cho cả giai đoạn này. Gặp trang đăng nhập / storefront password / password store → **dừng, nhờ user tự nhập**, không nhập hộ.
 
-Trình duyệt: Claude Code → Claude in Chrome (đọc skill `anthropic-skills:chrome-browser` trước lần dùng đầu; không có → built-in browser chỉ cho trang localhost). agy → trình duyệt sẵn có của agy. Mọi ảnh chụp phải lưu ra file trong `RUN/shots/`.
+Trình duyệt: Claude Code → Claude in Chrome (đọc skill `anthropic-skills:chrome-browser` trước lần dùng đầu; không có → built-in browser chỉ cho trang localhost). Antigravity → `scripts/demo-measure.mjs` (mở Chrome riêng, chạy ẩn); trình duyệt sẵn có chỉ để xem bằng mắt, **không** dùng để lấy số đo. Mọi ảnh chụp phải lưu ra file trong `RUN/shots/`.
 
 ## 1. Figma — cache → REST → MCP → trình duyệt
 
@@ -41,12 +41,41 @@ Mục tiêu: mỗi task lấy Figma **một lần**, mọi lần chạy sau đ�
 
 ## 2. Demo — cùng chiều rộng
 
+Trên **Antigravity** → làm theo mục 2b, bỏ qua ba bước dưới đây.
+
 1. Mở demo, đặt viewport rộng đúng `FW`: `resize_window`, rồi kiểm `innerWidth` bằng JS; lệch → chỉnh tiếp. Không so khi khác kích thước.
 2. Với từng section (theo thứ tự trên → dưới):
    - Tìm selector section trên demo (`find` / `read_page` giới hạn, không đọc cả trang).
    - Gửi [references/collect-styles.js](references/collect-styles.js) vào `javascript_tool` với `ROOT` = selector đó, `LIMIT` = 200 → ghi ngay kết quả ra `RUN/styles-<section>.json` (thêm khoá `"section": "<slug Figma tương ứng>"`), không đọc lại hay in lại vào hội thoại. Có context-mode → chạy qua context-mode. Việc này chạy ngay trong phiên (không giao subagent) để giữ đúng tab Chrome đang mở và chọn đúng phần tử.
    - `scroll_to` section, ghi `scrollY`, `computer screenshot` với `save_to_disk: true` → `RUN/shots/demo-<section>.png`. Ảnh là viewport: toạ độ dùng khi khoanh = toạ độ trang − `scrollY` lúc chụp.
 3. Xong → trả viewport về mặc định (`resize_window` preset desktop / kích thước ban đầu).
+
+### 2b. Demo trên Antigravity
+
+1. Liệt kê section của trang:
+
+   ```bash
+   node "<PLUGIN_DIR>/scripts/demo-measure.mjs" outline --url "<demo>" --width <FW> --out RUN
+   ```
+
+2. Đọc `RUN/outline-<FW>.json`, ghép từng section Figma (`frame.json`) với một selector theo tiêu đề và thứ tự trên trang. Ghi `RUN/sections-<FW>.json`: `[{ "slug": "<slug Figma>", "selector": "<selector>" }]`. Không ghép được → không đoán, đưa vào "Chưa kiểm tra" kèm lý do.
+3. Đo tất cả trong một lệnh:
+
+   ```bash
+   node "<PLUGIN_DIR>/scripts/demo-measure.mjs" collect --url "<demo>" --width <FW> --sections RUN/sections-<FW>.json --out RUN
+   ```
+
+   → `RUN/styles-<FW>-<slug>.json` (dùng cho `--demo` ở 3a) và `RUN/shots/demo-<FW>.png` (cả trang). Kết quả có `truncated: true` → section quá 200 text, chia nhỏ selector rồi đo lại.
+4. Trạng thái cần thao tác (hover, tab, accordion): `demo-measure.mjs shot --url … --width <FW> [--click <selector>] [--hover <selector>] --out RUN/shots/<tên>.png`. Ảnh là viewport: toạ độ khoanh = toạ độ trang − `scrollY` in ra.
+
+Toạ độ khi khoanh ảnh demo (mục 4): ảnh cả trang dùng thẳng toạ độ trang với `refWidth` = `FW`. Trang cao hơn 16.000px không có ảnh cả trang: dùng `shot.image` trong file styles, `refWidth` = `shot.refWidth`, toạ độ = toạ độ trang − `shot.origin`.
+
+| Mã thoát | Nghĩa | Làm gì |
+|---|---|---|
+| 3 | Không có Chrome | Dừng, nhờ user cài Chrome hoặc đặt `CHROME_PATH` |
+| 4 | Trang cần đăng nhập / mật khẩu | Báo user, chạy `demo-measure.mjs login --url "<demo>"` ở **chế độ nền** (chờ tới 10 phút). User tự nhập trong cửa sổ Chrome vừa mở, cửa sổ tự đóng khi xong → chạy lại lệnh trước. **Không nhập hộ** |
+| 5 | Không thấy selector | Section khác vẫn được đo. Sửa selector của các mục trong `failed`, chạy lại riêng các mục đó |
+| 6 | Trang lỗi HTTP / không tải được | Dừng, báo user kèm thông báo lỗi. Trang chặn trình duyệt tự động hoặc có CAPTCHA → không tìm cách vượt |
 
 ## 3. So sánh
 
@@ -135,7 +164,7 @@ Các bước:
 3. **Tạo**: `clickup_create_task` với `workspace_id = state.task.workspace_id`, `list_id = state.task.list_id`, `parent = state.task.id`, `task_type = "Bug"`, không mô tả.
 4. **Ảnh vào mô tả** (chỉ ảnh trong `RUN/bugs/`):
    - **Tự upload, không nhờ user gắn ảnh tay.** `clickup_request_attachment_upload` với `task_id` = subtask → upload file theo hướng dẫn trả về (thường là `curl` qua Bash) → lấy URL attachment.
-   - Upload bị chặn (sandbox / mạng của Bash, lỗi quyền) → chạy lại đúng lệnh upload đó để Claude Code hỏi quyền, user bấm cho phép. Chỉ khi đã thử và vẫn lỗi mới sang bước hỏi user bên dưới, kèm thông báo lỗi thật.
+   - Upload bị chặn (sandbox / mạng của Bash, lỗi quyền) → chạy lại đúng lệnh upload đó để ứng dụng hỏi quyền, user bấm cho phép. Chỉ khi đã thử và vẫn lỗi mới sang bước hỏi user bên dưới, kèm thông báo lỗi thật.
    - `clickup_update_task` `markdown_description` = các dòng `![](<url>)`.
    - **Bug đầu tiên của mỗi run**: `clickup_get_task` include description để xác nhận mô tả là `![](...)`. Không đúng → dừng, hỏi user: (a) chấp nhận ảnh ở Attachments, mô tả để trống, hay (b) upload qua giao diện web ClickUp (cần đồng ý mở trình duyệt). Ghi lựa chọn vào `state.notes`.
 5. Ghi `state.bugs += { id, name, images, case_ids, finding_ids }`.

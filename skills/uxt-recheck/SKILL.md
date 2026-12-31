@@ -20,7 +20,7 @@ Thư mục lượt này: `RUN/recheck-<YYYYMMDD-HHmm>/` (gọi là `RC/`), luôn
 Làm đúng như `uxt-execute` mục 0, 2, 3a–3c, 4, nhưng ghi mọi file vào `RC/` thay cho `RUN/`:
 
 - Xin phép mở trình duyệt một lần (mục 0).
-- Đo mọi section có trong Figma (mục 2), so typography bằng `compare-texts.mjs` (mục 3a), kiểm bằng mắt (3b), checklist chung (3c).
+- Đo mọi section có trong Figma (mục 2; Antigravity: mục 2b với `--out RC`), so typography bằng `compare-texts.mjs` (mục 3a), kiểm bằng mắt (3b), checklist chung (3c).
 - Phân loại như mục 3d, nhưng **không hỏi user** trong lượt này: chỉ `class = bug` được tạo bug; `global`, `content`, `note` chỉ ghi vào báo cáo.
 - Ảnh khoanh bằng `annotate.mjs` (mục 4), ra `RC/bugs/`.
 

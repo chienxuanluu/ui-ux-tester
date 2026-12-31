@@ -60,7 +60,7 @@ Nội dung không kiểm thử | Lý do / Căn cứ loại trừ
 
 ## 3. Share + gắn vào task (chỉ lần tạo file)
 
-1. Google Drive `share_file` với `permissionId = "anyoneWithLink"`, `role = "reader"`.
+1. Google Drive `share_file` với `permissionId = "anyoneWithLink"`, `role = "reader"`. Trên Antigravity: **hỏi user một lần** trước bước này ("Bật link công khai chỉ xem cho Sheet này?"), gom chung lượt với các câu "Cần xác nhận" ở mục 4, vì plugin Google ở đó chỉ cho tạo link công khai khi user nói rõ; user từ chối → bỏ qua, ghi vào "Bạn cần làm tay".
 2. Assignee có email → `share_file` `role = "writer"` từng người. Không lấy được email → ghi vào danh sách việc user làm tay.
 3. Mô tả task: thêm khối dưới đây vào **cuối** mô tả hiện có (đọc lại `markdown_description` trước, giữ nguyên toàn bộ nội dung cũ, có link rồi thì bỏ qua):
 

@@ -10,7 +10,7 @@ Một lệnh duy nhất:
 /ui-ux-tester <clickup-task-id | link> [scope | testcase | execute | report | help]
 ```
 
-Không có giai đoạn → chạy tiếp từ giai đoạn chưa xong. Có giai đoạn → chỉ chạy giai đoạn đó.
+Không có giai đoạn → chạy một mạch từ giai đoạn chưa xong đến báo cáo, chỉ hỏi khi có điểm cần xác nhận và một lần trước execute. Có giai đoạn → chỉ chạy giai đoạn đó.
 
 ## 2. Giai đoạn
 
@@ -23,7 +23,7 @@ Không có giai đoạn → chạy tiếp từ giai đoạn chưa xong. Có giai
 | 4 | Báo cáo | `uxt-report` | low · Sonnet (subagent) | Báo cáo tiếng Việt trong chat | — |
 | — | Recheck (gọi riêng) | `uxt-recheck` | medium | Test lại một lượt, không đọc bug cũ; lệch còn thấy → bug mới (trùng cũng được) | Trước khi mở trình duyệt |
 
-**Effort / model:** đặt trong frontmatter từng skill (`effort`, và `context: fork` + `model: sonnet` cho preflight, report); Claude Code tự áp khi tải skill, lệnh điều phối không hỏi user đổi effort. Task lớn (>8 section Figma hoặc >30 test case): user có thể đặt `CLAUDE_CODE_EFFORT_LEVEL=high` (ưu tiên hơn frontmatter). Giai đoạn cần hỏi user giữa chừng giữ model phiên. agy không đọc các trường này.
+**Effort / model:** đặt trong frontmatter từng skill (`effort`, và `context: fork` + `model: sonnet` cho preflight, report); Claude Code tự áp khi tải skill, lệnh điều phối không hỏi user đổi effort. Task lớn (>8 section Figma hoặc >30 test case): user có thể đặt `CLAUDE_CODE_EFFORT_LEVEL=high` (ưu tiên hơn frontmatter). Giai đoạn cần hỏi user giữa chừng giữ model phiên. Antigravity không đọc các trường này. Thiết kế phần Antigravity: [2026-12-31-antigravity-design.md](superpowers/specs/2026-12-31-antigravity-design.md).
 
 ## 3. Lưu trữ
 
@@ -40,8 +40,8 @@ Không có giai đoạn → chạy tiếp từ giai đoạn chưa xong. Có giai
 | Đọc task, comment, subtask | ClickUp connector | — (dừng, báo) |
 | Sheet: tạo, ghi, share | Google Drive `create_file` + `share_file`; Google Sheets `update_spreadsheet` / `update_values` / `get_values` | — (dừng, hỏi kết nối) |
 | Figma: giá trị + ảnh | Cache `RUN/figma/` ← `scripts/figma-fetch.mjs` (REST, `FIGMA_TOKEN`, gọi gộp, lấy một lần ở preflight) | Figma MCP (`get_metadata`, `get_screenshot`, `get_design_context` theo section, ghi lại vào cache) → trình duyệt (hỏi trước) |
-| Demo: style, vị trí | Claude in Chrome `javascript_tool` + `references/collect-styles.js` | Built-in browser |
-| Demo: ảnh | Chrome `computer screenshot` với `save_to_disk` | — |
+| Demo: style, vị trí | Claude Code: Claude in Chrome `javascript_tool` + `references/collect-styles.js`. Antigravity: `scripts/demo-measure.mjs collect` (cùng `collect-styles.js`) | Claude Code: built-in browser |
+| Demo: ảnh | Claude Code: Chrome `computer screenshot` với `save_to_disk`. Antigravity: `demo-measure.mjs` (cả trang; `shot` cho hover / tab) | — |
 | Ghép + khoanh ảnh | `scripts/annotate.mjs` (Node + Chrome headless, không cần thư viện) | — |
 | Gắn ảnh vào subtask | ClickUp `request_attachment_upload` → lấy URL → `update_task.markdown_description` = `![](url)` | Hỏi user: chấp nhận ảnh trong Attachments hoặc upload qua web |
 
