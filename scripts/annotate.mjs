@@ -23,6 +23,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve, extname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { findChrome, NO_CHROME } from './lib/chrome.mjs';
 
 const GREEN = '#16a34a';
 const RED = '#dc2626';
@@ -100,19 +101,6 @@ function estimateLines(text, width) {
   return Math.max(1, Math.ceil((text?.length ?? 0) / charsPerLine));
 }
 
-function findChrome() {
-  const cands = [
-    process.env.CHROME_PATH,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium',
-    '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  ].filter(Boolean);
-  const hit = cands.find(p => existsSync(p));
-  if (!hit) die('không tìm thấy Chrome. Đặt biến CHROME_PATH tới file chạy Chrome/Chromium.');
-  return hit;
-}
-
 // ---- main ----
 const specPath = process.argv[2];
 if (!specPath) die('dùng: node scripts/annotate.mjs <spec.json>');
@@ -161,7 +149,7 @@ writeFileSync(tmp, html);
 const out = resolve(baseDir, spec.out);
 mkdirSync(dirname(out), { recursive: true });
 try {
-  execFileSync(findChrome(), [
+  execFileSync(findChrome() ?? die(NO_CHROME), [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
     `--window-size=${totalW},${totalH}`, `--screenshot=${out}`, `file://${tmp}`,
   ], { stdio: 'pipe' });
