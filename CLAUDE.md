@@ -6,7 +6,7 @@ Rules global (`~/.claude/CLAUDE.md`) vẫn áp dụng; file này chỉ bổ sung
 
 ## Cấu trúc
 
-- Plugin: `.claude-plugin/`, `commands/`, `skills/uxt-*`, `scripts/` — xem [README.md](README.md) và [docs/spec.md](docs/spec.md).
+- Plugin: `.claude-plugin/`, `plugin.json` (Antigravity), `skills/` (`ui-ux-tester` là lệnh chính, `uxt-*` là từng giai đoạn), `scripts/`, `tests/` — xem [README.md](README.md) và [docs/spec.md](docs/spec.md).
 
 - `tai_lieu_tham_khao/` — tài liệu nguồn (prompt gốc, mẫu, format). Chỉ đọc làm căn cứ, không sửa nội dung prompt gốc nếu chưa được yêu cầu.
   - `index.md` — workflow tổng và prompt execute test.

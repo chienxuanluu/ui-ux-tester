@@ -17,7 +17,7 @@ Mục tiêu: biết chắc đủ điều kiện chạy giai đoạn kế tiếp,
 
 Đầu vào: `$ARGUMENTS` (task ID hoặc link ClickUp, kèm "làm mới" nếu user yêu cầu).
 
-Trên Claude Code, skill này chạy trong **subagent riêng (Sonnet, effort low)**: không thấy hội thoại, mọi thứ lấy từ `$ARGUMENTS` và `state.json`. Subagent **không hỏi user**: ghi đủ mục thiếu vào phần trả về (mục 5), lệnh điều phối sẽ hỏi. Thư mục plugin: `${CLAUDE_PLUGIN_ROOT}`. Trên agy, chạy ngay trong phiên như các skill khác.
+Trên Claude Code, skill này chạy trong **subagent riêng (Sonnet, effort low)**: không thấy hội thoại, mọi thứ lấy từ `$ARGUMENTS` và `state.json`. Subagent **không hỏi user**: ghi đủ mục thiếu vào phần trả về (mục 5), lệnh điều phối sẽ hỏi. Thư mục plugin: `${CLAUDE_PLUGIN_ROOT}`. Trên Antigravity: xem platform-tools.md, mục subagent. Thấy nguyên chữ `$ARGUMENTS` (nền tảng không tự thay) → lấy tham số từ tin nhắn của user hoặc lời giao việc.
 
 ## 1. State
 
@@ -39,7 +39,7 @@ Trên Claude Code, skill này chạy trong **subagent riêng (Sonnet, effort low
 
 ## 2. Connector
 
-Xác định nền tảng trước (xem platform-tools.md), ghi vào `state.notes`. Kiểm tra connector bằng cách tìm tool (Claude Code: ToolSearch một lần, gộp truy vấn; agy: danh sách tool + `agy mcp list`), không gọi thử tool ghi. Trên agy, "connector" = MCP server trong `~/.gemini/config/mcp_config.json`:
+Xác định nền tảng trước (xem platform-tools.md), ghi vào `state.notes`. Kiểm tra connector bằng cách tìm tool (Claude Code: ToolSearch một lần, gộp truy vấn; Antigravity: theo mục "Kiểm tra connector trên Antigravity" bên dưới), không gọi thử tool ghi:
 
 | Connector | Dấu hiệu | Cần cho | Thiếu thì |
 |---|---|---|---|
@@ -48,9 +48,16 @@ Xác định nền tảng trước (xem platform-tools.md), ghi vào `state.note
 | Google Sheets | `update_values`, `get_values` của Google Sheets | scope, testcase, execute (đọc case) | **Dừng trước scope.** Hỏi user kết nối Google Sheets |
 | Figma REST | biến `FIGMA_TOKEN` có giá trị (kiểm bằng `[ -n "$FIGMA_TOKEN" ]`, **không in token**) | mọi giai đoạn đọc Figma | Không chặn: dùng Figma MCP. Gợi ý user đặt token để tránh hạn mức MCP |
 | Figma MCP | `get_screenshot`, `get_metadata` | dự phòng khi không có token | Cả REST và MCP đều không có → hỏi user: kết nối Figma, hay dùng trình duyệt (cần đồng ý) |
-| Trình duyệt | Claude Code: Claude in Chrome (`mcp__claude-in-chrome__*`); agy: trình duyệt sẵn có của agy | execute | Claude Code: built-in browser cho trang localhost; trang khác → báo user |
+| Trình duyệt | Claude Code: Claude in Chrome (`mcp__claude-in-chrome__*`); Antigravity: `node` + Chrome cho `scripts/demo-measure.mjs` | execute | Claude Code: built-in browser cho trang localhost; trang khác → báo user |
 | context-mode | tool tên chứa `ctx_` hoặc `context-mode` | tuỳ chọn | Ghi note; dùng nguyên tắc script-trả-JSON-gọn |
 | graphify | thư mục có `graphify-out/` | tuỳ chọn (scope) | Bỏ qua |
+
+### Kiểm tra connector trên Antigravity
+
+- Drive, Sheets: plugin `gdrive`, `gsheets` (lệnh CLI, **không phải** MCP). `gdrive auth status`, `gsheets auth status` → đăng nhập rồi là ✓. Không thấy lệnh → làm theo mục Setup trong skill của plugin đó. Plugin chưa cài → thiếu, nhờ user cài.
+- ClickUp: có tool của plugin `clickup` trong danh sách tool.
+- Không thấy trong danh sách tool → `agy plugin list` để phân biệt "chưa cài" với "chưa đăng nhập".
+- **Không chạy `agy mcp list`, không đọc `mcp_config.json`**: cả hai chứa API key ở dạng chữ thường.
 
 Kiểm tra thêm `node` (cho `scripts/annotate.mjs`) và Chrome tại `/Applications/Google Chrome.app` hoặc biến `CHROME_PATH`. Thiếu → ghi vào danh sách thiếu của giai đoạn execute.
 
@@ -69,7 +76,7 @@ Kiểm tra thêm `node` (cho `scripts/annotate.mjs`) và Chrome tại `/Applicat
 
 ## 4. Kích thước (để chỉnh effort)
 
-- **Lấy Figma vào cache ngay tại đây** (một lần cho cả task): có `FIGMA_TOKEN` → chạy `node "<PLUGIN_DIR>/scripts/figma-fetch.mjs" --file <fileKey> --node <nodeId>... --out .ui-ux-tester/<TASK_ID>/figma` (cache có rồi thì script trả ngay, không gọi API). `<PLUGIN_DIR>`: theo bảng trong platform-tools.md (Claude Code: `CLAUDE_PLUGIN_ROOT` hoặc tìm trong `~/.claude/plugins`; agy: tìm trong `~/.gemini/config/plugins`); ghi vào `state.notes`.
+- **Lấy Figma vào cache ngay tại đây** (một lần cho cả task): có `FIGMA_TOKEN` → chạy `node "<PLUGIN_DIR>/scripts/figma-fetch.mjs" --file <fileKey> --node <nodeId>... --out .ui-ux-tester/<TASK_ID>/figma` (cache có rồi thì script trả ngay, không gọi API). `<PLUGIN_DIR>`: theo bảng trong platform-tools.md (Claude Code: `CLAUDE_PLUGIN_ROOT` hoặc tìm trong `~/.claude/plugins`; Antigravity: tìm trong `~/.gemini/config/plugins`); ghi vào `state.notes`.
 - `size.figma_sections`: số section trong `frame.json`. Không có token → `get_metadata` frame gốc (một lần), đếm con trực tiếp.
 - `size.testcases`: nếu đã có Sheet → đếm dòng có ID ở tab `Testcases`.
 

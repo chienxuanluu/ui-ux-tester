@@ -11,7 +11,7 @@ background: false
 
 # Báo cáo
 
-Đầu vào: `$ARGUMENTS` (task ID, kèm giai đoạn và lý do nếu dừng giữa chừng). Trên Claude Code, skill này chạy trong **subagent riêng (Sonnet, effort low)**, không thấy hội thoại: lấy mọi số liệu từ file bên dưới. Kết quả trả về chỉ là khung báo cáo, lệnh điều phối in lại nguyên văn. Trên agy, chạy ngay trong phiên.
+Đầu vào: `$ARGUMENTS` (task ID, kèm giai đoạn và lý do nếu dừng giữa chừng). Trên Claude Code, skill này chạy trong **subagent riêng (Sonnet, effort low)**, không thấy hội thoại: lấy mọi số liệu từ file bên dưới. Kết quả trả về chỉ là khung báo cáo, lệnh điều phối in lại nguyên văn. Trên Antigravity: xem [platform-tools.md](../uxt-preflight/references/platform-tools.md), mục subagent. Thấy nguyên chữ `$ARGUMENTS` (nền tảng không tự thay) → lấy tham số từ tin nhắn của user hoặc lời giao việc.
 
 State: `.ui-ux-tester/<TASK_ID>/state.json`. Chỉ đọc `state.json` và `RUN/findings.json` (không gọi lại ClickUp / Figma, trừ khi cần link subtask chưa có trong state).
 
